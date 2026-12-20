@@ -23,27 +23,31 @@ public class AuthController {
 
     private final AuthService authService;
     private final JwtService jwtService;
+    private final com.cardarena.rooms.RoomService roomService;
     private final boolean cookieSecure;
     private final String cookieSameSite;
 
     public AuthController(
             AuthService authService,
             JwtService jwtService,
+            @org.springframework.context.annotation.Lazy com.cardarena.rooms.RoomService roomService,
             @Value("${app.jwt.cookie-secure:false}") boolean cookieSecure,
             @Value("${app.jwt.cookie-same-site:Lax}") String cookieSameSite
     ) {
         this.authService = authService;
         this.jwtService = jwtService;
+        this.roomService = roomService;
         this.cookieSecure = cookieSecure;
         this.cookieSameSite = cookieSameSite;
     }
 
     @PostMapping("/guest")
     public ResponseEntity<AuthDtos.AuthResponse> guest(
+            HttpServletRequest request,
             @RequestBody(required = false) Map<String, String> body
     ) {
         String displayName = body != null ? body.get("displayName") : null;
-        AuthService.IssuedAuth issued = authService.createGuestSession(displayName);
+        AuthService.IssuedAuth issued = authService.createGuestSession(displayName, resolveClientIp(request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .header(HttpHeaders.SET_COOKIE, buildRefreshCookie(issued.rawRefreshToken(),
                         Duration.ofMillis(jwtService.getRefreshExpirationMs())).toString())
@@ -96,6 +100,25 @@ public class AuthController {
     @GetMapping("/me")
     public AuthDtos.UserProfile me(@AuthenticationPrincipal AuthenticatedUser user) {
         return authService.getProfile(user.id());
+    }
+
+    @PatchMapping("/me")
+    public AuthDtos.UserProfile updateMe(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody AuthDtos.UpdateProfileRequest body,
+            HttpServletRequest request
+    ) {
+        AuthDtos.UserProfile updated = authService.updateDisplayName(user.id(), body.displayName(), resolveClientIp(request));
+        roomService.updatePlayerDisplayName(user.id(), updated.displayName());
+        return updated;
+    }
+
+    private String resolveClientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 
     private ResponseCookie buildRefreshCookie(String value, Duration maxAge) {

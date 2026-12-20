@@ -25,13 +25,13 @@ import type {
 
 export default function LobbyPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, openNameModal } = useAuth();
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [stats, setStats] = useState<StatsView | null>(null);
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [gameType, setGameType] = useState<GameType>("MINDI");
   const [variant, setVariant] = useState<GameVariant>("CUT_TRUMP");
-  const [maxPlayers, setMaxPlayers] = useState<number>(6);
+  const [maxPlayers, setMaxPlayers] = useState<number>(4);
   const [isPublic, setIsPublic] = useState(true);
   const [joinCode, setJoinCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -82,6 +82,8 @@ export default function LobbyPage() {
     setBusy(true);
     try {
       const chosenType = overrideType ?? gameType;
+      const chosenMax =
+        chosenType === "MINDI" && maxPlayers % 2 !== 0 ? 4 : maxPlayers;
       const chosenVariant =
         chosenType === "BLACK_THREE"
           ? "STANDARD_250"
@@ -95,7 +97,7 @@ export default function LobbyPage() {
           variant: chosenVariant,
           isPublic: quickBotMatch ? false : isPublic,
           quickBotMatch,
-          maxPlayers,
+          maxPlayers: chosenMax,
         }),
       });
       router.push(`/rooms/${res.code}`);
@@ -196,11 +198,20 @@ export default function LobbyPage() {
       {/* Header + Stats Strip */}
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-800/60 bg-slate-950/70 p-5 backdrop-blur">
         <div>
-          <h1 className="text-2xl font-bold text-white">
-            Welcome, <span className="text-amber-300">{user.displayName}</span>
+          <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white sm:text-2xl">
+            <span>
+              Welcome, <span className="text-amber-300">{user.displayName}</span>
+            </span>
+            <button
+              type="button"
+              onClick={openNameModal}
+              className="cursor-pointer rounded-full border border-emerald-600/60 bg-emerald-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200 hover:border-amber-400"
+            >
+              Change Name
+            </button>
           </h1>
           <p className="text-xs text-slate-400 sm:text-sm">
-            Host a 4-to-8 player room, join by code, or practice immediately vs bots.
+            Mindi: 4, 6, or 8 players (teams) · Black Three: 4–8 players.
           </p>
         </div>
 
@@ -246,10 +257,10 @@ export default function LobbyPage() {
               Instant Solo Match
             </p>
             <p className="mt-1 text-lg font-bold text-white">
-              Play Mindi ({maxPlayers}P) vs Bots
+              Play Mindi ({maxPlayers % 2 === 0 ? maxPlayers : 4}P) vs Bots
             </p>
             <p className="text-xs text-emerald-200/70">
-              {getDeckRuleSummary("MINDI", maxPlayers).note}
+              {getDeckRuleSummary("MINDI", maxPlayers % 2 === 0 ? maxPlayers : 4).note}
             </p>
           </div>
           <Sparkles className="h-6 w-6 text-amber-300" />
@@ -294,6 +305,9 @@ export default function LobbyPage() {
                 onClick={() => {
                   setGameType(gt);
                   setVariant(gt === "MINDI" ? "CUT_TRUMP" : "STANDARD_250");
+                  if (gt === "MINDI" && maxPlayers % 2 !== 0) {
+                    setMaxPlayers(maxPlayers === 5 ? 6 : 8);
+                  }
                 }}
                 className={`cursor-pointer rounded-xl border px-3 py-2.5 text-xs font-semibold transition sm:text-sm ${
                   gameType === gt
@@ -330,13 +344,22 @@ export default function LobbyPage() {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-slate-400">Number of Players</p>
+              <p className="text-xs font-medium text-slate-400">
+                Number of Players{" "}
+                {gameType === "MINDI" && (
+                  <span className="text-emerald-300">(Even only)</span>
+                )}
+              </p>
               <span className="text-[11px] font-bold text-amber-300">
                 {maxPlayers} Players
               </span>
             </div>
-            <div className="grid grid-cols-5 gap-1.5">
-              {[4, 5, 6, 7, 8].map((count) => (
+            <div
+              className={`grid gap-1.5 ${
+                gameType === "MINDI" ? "grid-cols-3" : "grid-cols-5"
+              }`}
+            >
+              {(gameType === "MINDI" ? [4, 6, 8] : [4, 5, 6, 7, 8]).map((count) => (
                 <button
                   key={count}
                   type="button"

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, History, LogOut, Spade, Trophy } from "lucide-react";
+import { BookOpen, History, LogOut, Pencil, Spade, Trophy } from "lucide-react";
 import { publicEnv } from "@/lib/env";
 import { useAuth } from "./AuthProvider";
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, openNameModal } = useAuth();
 
   // Keep live table view distraction-free on mobile
   const isGameRoom = pathname.startsWith("/rooms/");
@@ -79,17 +79,23 @@ export function Navbar() {
             <span className="h-7 w-16 animate-pulse rounded-lg bg-slate-800" />
           ) : user ? (
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 rounded-full border border-emerald-700/60 bg-emerald-950/70 py-1 pr-2.5 pl-1">
+              <button
+                type="button"
+                onClick={openNameModal}
+                title="Change your player name"
+                className="flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-700/60 bg-emerald-950/70 py-1 pr-2.5 pl-1 transition hover:border-amber-400"
+              >
                 <span
                   className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-slate-950"
                   style={{ backgroundColor: user.avatarColor || "#10b981" }}
                 >
                   {user.displayName.charAt(0).toUpperCase()}
                 </span>
-                <span className="hidden max-w-[110px] truncate text-xs font-medium text-emerald-100 sm:inline">
+                <span className="max-w-[96px] truncate text-xs font-medium text-emerald-100">
                   {user.displayName}
                 </span>
-              </div>
+                <Pencil className="h-3 w-3 text-amber-300/80" />
+              </button>
               {publicEnv.authEnabled && (
                 <button
                   type="button"

@@ -9,6 +9,7 @@ interface RoomChatPanelProps {
   currentUsername: string;
   open: boolean;
   unreadCount: number;
+  hideFabOnMobile?: boolean;
   onToggle: () => void;
   onSend: (text: string) => void;
 }
@@ -20,6 +21,7 @@ export function RoomChatPanel({
   currentUsername,
   open,
   unreadCount,
+  hideFabOnMobile = false,
   onToggle,
   onSend,
 }: RoomChatPanelProps) {
@@ -41,13 +43,15 @@ export function RoomChatPanel({
 
   return (
     <>
-      {/* Floating Chat Toggle Button */}
+      {/* Floating Chat Toggle Button (hidden on mobile during active play where HUD has inline button) */}
       {!open && (
         <button
           type="button"
           onClick={onToggle}
           title="Open room chat"
-          className="fixed right-4 bottom-4 z-40 flex cursor-pointer items-center gap-2 rounded-full border border-emerald-400/60 bg-emerald-950/95 px-4 py-2.5 text-xs font-semibold text-emerald-100 shadow-2xl backdrop-blur transition hover:bg-emerald-900"
+          className={`fixed right-4 bottom-4 z-40 cursor-pointer items-center gap-2 rounded-full border border-emerald-400/60 bg-emerald-950/95 px-4 py-2.5 text-xs font-semibold text-emerald-100 shadow-2xl backdrop-blur transition hover:bg-emerald-900 ${
+            hideFabOnMobile ? "hidden sm:flex" : "flex"
+          }`}
         >
           <MessageCircle className="h-4 w-4 text-amber-300" />
           <span className="hidden sm:inline">Chat</span>

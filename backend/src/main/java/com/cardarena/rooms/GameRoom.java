@@ -28,6 +28,8 @@ public class GameRoom {
     private GameEngine engine;
     private Instant startedAt;
     private boolean resultPersisted = false;
+    private long turnEpoch = 0L;
+    private Long turnDeadlineEpochMs = null;
 
     public GameRoom(String code, GameType gameType, GameVariant variant, boolean isPublic, UUID hostUserId) {
         this(code, gameType, variant, isPublic, hostUserId, Deck.MIN_PLAYERS);
@@ -69,6 +71,12 @@ public class GameRoom {
 
     public boolean isResultPersisted() { return resultPersisted; }
     public void setResultPersisted(boolean resultPersisted) { this.resultPersisted = resultPersisted; }
+
+    public long nextTurnEpoch() { return ++turnEpoch; }
+    public long getTurnEpoch() { return turnEpoch; }
+
+    public Long getTurnDeadlineEpochMs() { return turnDeadlineEpochMs; }
+    public void setTurnDeadlineEpochMs(Long turnDeadlineEpochMs) { this.turnDeadlineEpochMs = turnDeadlineEpochMs; }
 
     public RoomSeat getSeat(int index) {
         if (index < 0 || index >= maxPlayers) return null;
@@ -157,7 +165,7 @@ public class GameRoom {
     public static class RoomSeat {
         private final UUID userId;
         private final String username;
-        private final String displayName;
+        private String displayName;
         private final String avatarColor;
         private final boolean bot;
         private boolean connected;
@@ -175,6 +183,7 @@ public class GameRoom {
         public UUID getUserId() { return userId; }
         public String getUsername() { return username; }
         public String getDisplayName() { return displayName; }
+        public void setDisplayName(String displayName) { this.displayName = displayName; }
         public String getAvatarColor() { return avatarColor; }
         public boolean isBot() { return bot; }
         public boolean isConnected() { return connected; }

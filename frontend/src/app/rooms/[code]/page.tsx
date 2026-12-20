@@ -12,7 +12,9 @@ import {
   Crown,
   Flame,
   History,
+  MessageCircle,
   MicOff,
+  Pencil,
   Play,
   RotateCcw,
   ScrollText,
@@ -31,6 +33,7 @@ import {
   HukumBanner,
   MindiChip,
   MindiScoreboard,
+  TurnTimerBar,
   VoiceControls,
 } from "@/components/GameTableOverlays";
 import { PlayingCard } from "@/components/PlayingCard";
@@ -102,7 +105,7 @@ function RoomPageContent() {
   const params = useParams<{ code: string }>();
   const roomCode = (params.code ?? "").toUpperCase();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, openNameModal } = useAuth();
 
   const [room, setRoom] = useState<RoomStateResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,6 +126,15 @@ function RoomPageContent() {
   const [dealing, setDealing] = useState(false);
   const [dealSeq, setDealSeq] = useState(0);
   const [hukumPulse, setHukumPulse] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  // Tick every 200ms while a human turn countdown deadline is active
+  const activeDeadline = room?.game?.turnDeadlineEpochMs ?? null;
+  useEffect(() => {
+    if (!activeDeadline) return;
+    const id = setInterval(() => setNowMs(Date.now()), 200);
+    return () => clearInterval(id);
+  }, [activeDeadline]);
 
   // Black Three bidding / partner state (supports 1..3 partner cards for 4..8 players)
   const [bidValue, setBidValue] = useState(150);
@@ -934,30 +946,67 @@ function RoomPageContent() {
     setSelectedPartners((prev) => [...prev, partnerCandidateCode]);
   };
 
+  const timerDuration = game.turnDurationSeconds ?? 15;
+  const secondsLeft =
+    game.phase !== "COMPLETED" && game.turnDeadlineEpochMs
+      ? Math.max(0, (game.turnDeadlineEpochMs - nowMs) / 1000)
+      : null;
+  const activeTurnName =
+    game.currentTurnSeat === viewerSeat
+      ? "Your turn"
+      : seatsByIndex.get(game.currentTurnSeat)?.displayName ??
+        `Seat ${game.currentTurnSeat + 1}`;
+  const compactTrumpMeta = game.trumpSuit
+    ? SUIT_META[game.trumpSuit as SuitCode]
+    : null;
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-2 px-2 py-2 sm:min-h-[calc(100vh-3.5rem)] sm:gap-2.5 sm:px-4 sm:py-3">
-      {/* Compact Top HUD with Direct Voice (Mic/Speaker), Hukum, Trick Counter */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-700/60 bg-slate-950/88 px-3 py-2 text-xs backdrop-blur">
-        <div className="flex flex-wrap items-center gap-2">
+    <main className="mx-auto flex h-[100dvh] max-w-6xl flex-col gap-1 overflow-hidden px-1.5 py-1.5 sm:h-auto sm:min-h-[calc(100vh-3.5rem)] sm:gap-2.5 sm:overflow-visible sm:px-4 sm:py-3">
+      {/* Compact Top HUD (Single row on mobile!) */}
+      <div className="flex shrink-0 items-center justify-between gap-1 rounded-xl border border-emerald-700/60 bg-slate-950/90 px-2 py-1 text-[11px] backdrop-blur sm:flex-wrap sm:gap-2 sm:rounded-2xl sm:px-3 sm:py-2 sm:text-xs">
+        <div className="flex min-w-0 items-center gap-1.5">
           <Link
             href="/lobby"
-            className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white"
+            className="shrink-0 rounded-lg border border-slate-700 bg-slate-900 p-1 text-slate-300 hover:text-white sm:p-1.5"
             title="Back to Lobby"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
           </Link>
-          <span className="font-mono font-bold text-amber-300">#{room.code}</span>
-          <span className="rounded-lg bg-emerald-900/85 px-2.5 py-1 text-xs font-extrabold text-emerald-100">
-            Trick {game.trickNumber}/{totalTricks}
+          <span className="hidden font-mono font-bold text-amber-300 sm:inline">
+            #{room.code}
           </span>
-          <span className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-200">
+          <span className="shrink-0 rounded-md bg-emerald-900/90 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-100 sm:px-2.5 sm:py-1 sm:text-xs">
+            T{game.trickNumber}/{totalTricks}
+          </span>
+          {/* Mobile inline Hukum pill so user saves a full row of vertical space */}
+          <span
+            className={`inline-flex shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-black sm:hidden ${
+              compactTrumpMeta
+                ? compactTrumpMeta.badge
+                : "border-dashed border-amber-300/45 bg-slate-900 text-amber-200"
+            }`}
+            title="Hukum / Trump"
+          >
+            <span>H:</span>
+            {compactTrumpMeta ? (
+              <span>
+                {compactTrumpMeta.symbol}
+                {game.gameType === "MINDI" && !game.trumpRevealed ? "*" : ""}
+              </span>
+            ) : (
+              <span>?</span>
+            )}
+          </span>
+          <span className="hidden rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-200 sm:inline">
             {playerCount}P
           </span>
           {leadMeta && (
             <span
-              className={`rounded-lg border px-2 py-1 text-xs font-bold ${leadMeta.badge}`}
+              className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold sm:px-2 sm:py-1 sm:text-xs ${leadMeta.badge}`}
             >
-              Lead {leadMeta.symbol} {leadMeta.name}
+              <span className="hidden sm:inline">Lead </span>
+              {leadMeta.symbol}
+              <span className="hidden sm:inline"> {leadMeta.name}</span>
             </span>
           )}
           {game.removedCardsCount > 0 && (
@@ -970,7 +1019,7 @@ function RoomPageContent() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           <VoiceControls
             micEnabled={voice.micEnabled}
             speakerEnabled={voice.speakerEnabled}
@@ -984,9 +1033,27 @@ function RoomPageContent() {
           />
           <button
             type="button"
+            onClick={() =>
+              setChatOpen((o) => {
+                if (!o) setUnreadChat(0);
+                return !o;
+              })
+            }
+            title="Table Chat"
+            className="relative cursor-pointer rounded-lg border border-emerald-600/50 bg-slate-900 p-1 text-amber-300 hover:text-white sm:hidden"
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            {unreadChat > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-amber-400 px-0.5 text-[8px] font-black text-slate-950">
+                {unreadChat > 9 ? "9+" : unreadChat}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             onClick={() => setShowLastTrick((v) => !v)}
             title="Last Trick"
-            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white"
+            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1 text-slate-300 hover:text-white sm:p-1.5"
           >
             <History className="h-3.5 w-3.5" />
           </button>
@@ -994,7 +1061,7 @@ function RoomPageContent() {
             type="button"
             onClick={() => setShowLog((v) => !v)}
             title="Match Log"
-            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white"
+            className="hidden cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white sm:inline-flex"
           >
             <ScrollText className="h-3.5 w-3.5" />
           </button>
@@ -1002,7 +1069,7 @@ function RoomPageContent() {
             type="button"
             onClick={() => setMuted((m) => !m)}
             title={muted ? "Unmute SFX" : "Mute SFX"}
-            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white"
+            className="hidden cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white sm:inline-flex"
           >
             {muted ? (
               <VolumeX className="h-3.5 w-3.5 text-rose-300" />
@@ -1014,9 +1081,9 @@ function RoomPageContent() {
         </div>
       </div>
 
-      {/* Prominent Always-Visible HUKUM (Main Color) + Scoreboard Row */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Prominent Hukum (Desktop) + Scoreboard Row (Ultra-compact on mobile!) */}
+      <div className="flex shrink-0 flex-col gap-1 sm:gap-2">
+        <div className="hidden flex-wrap items-center justify-between gap-2 sm:flex">
           <HukumBanner
             trumpSuit={game.trumpSuit}
             trumpRevealed={game.trumpRevealed}
@@ -1046,7 +1113,7 @@ function RoomPageContent() {
           ) : null}
         </div>
 
-        {/* High-Visibility Scoreboard */}
+        {/* High-Visibility Scoreboard (Black Three keeps points solo until Bheru reveals!) */}
         {game.gameType === "MINDI" ? (
           <MindiScoreboard
             teamMode={teamMode}
@@ -1063,12 +1130,16 @@ function RoomPageContent() {
             viewerSeat={viewerSeat}
           />
         ) : game.blackThree ? (
-          <BlackThreeScoreboard meta={game.blackThree} seatsByIndex={seatsByIndex} />
+          <BlackThreeScoreboard
+            meta={game.blackThree}
+            seatsByIndex={seatsByIndex}
+            viewerSeat={viewerSeat}
+          />
         ) : null}
       </div>
 
-      {/* Main Felt Arena */}
-      <div className="felt-table relative flex flex-1 flex-col justify-between rounded-[2rem] p-3 sm:rounded-[2.5rem] sm:p-5">
+      {/* Main Felt Arena — fills remaining exact mobile viewport height with zero scroll! */}
+      <div className="felt-table relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-2xl p-2 sm:rounded-[2.5rem] sm:overflow-visible sm:p-5">
         {/* Start-of-Game Card Giving Animation Overlay */}
         {dealing && (
           <DealingAnimationOverlay
@@ -1079,8 +1150,8 @@ function RoomPageContent() {
           />
         )}
 
-        {/* Opponent Seats Ring (Responsive & Zero-Overlap for 4–8 Players!) */}
-        <div className="flex flex-wrap items-start justify-center gap-2 sm:gap-2.5">
+        {/* Opponent Seats Ring (Compact horizontal wrap for 4–8 players on mobile!) */}
+        <div className="flex shrink-0 flex-wrap items-start justify-center gap-1 sm:gap-2.5">
           {opponentSeats.map((sIdx) => {
             const seat = seatsByIndex.get(sIdx);
             const isPartner = teamMode && sIdx % 2 === myTeamIndex;
@@ -1109,7 +1180,7 @@ function RoomPageContent() {
                   game.phase !== "COMPLETED" &&
                   !displayingCompletedTrick
                 }
-                label={isPartner ? "Teammate" : teamMode ? "Opponent" : undefined}
+                label={isPartner ? "Ally" : teamMode ? "Opp" : undefined}
                 labelTone={isPartner ? "ally" : "opp"}
                 isRevealedPartner={isCalledPartner}
                 isHighestBidder={isBidder}
@@ -1121,11 +1192,11 @@ function RoomPageContent() {
           })}
         </div>
 
-        {/* Center Trick Area (Scales cleanly for 4–8 cards + Live Points / Mindi Alert!) */}
+        {/* Center Trick Area (Balanced height on mobile + Live Points / Mindi Alert!) */}
         <div
           onClick={displayingCompletedTrick ? dismissTrickReveal : undefined}
           title={displayingCompletedTrick ? "Tap to continue immediately" : undefined}
-          className={`relative mx-auto my-3 flex min-h-[168px] w-full max-w-3xl flex-col items-center justify-center rounded-3xl border-2 px-3 py-3 transition sm:min-h-[190px] sm:px-5 ${
+          className={`relative mx-auto my-1 flex min-h-0 w-full max-w-3xl flex-1 flex-col items-center justify-center rounded-2xl border-2 px-2 py-2 transition sm:my-3 sm:min-h-[190px] sm:flex-none sm:rounded-3xl sm:px-5 sm:py-3 ${
             displayingCompletedTrick
               ? "cursor-pointer border-amber-400 bg-slate-950/65 shadow-[0_0_32px_rgba(251,191,36,0.3)]"
               : liveTrickMindis.length > 0
@@ -1248,42 +1319,61 @@ function RoomPageContent() {
           )}
         </div>
 
-        {/* Turn & Phase Prompt Banner */}
-        <div className="mb-2 flex justify-center">
-          <div
-            className={`rounded-full border px-4 py-1 text-xs font-bold backdrop-blur ${
-              isYourTurn
-                ? "border-amber-300 bg-amber-400/20 text-amber-200 animate-turn-pulse"
-                : "border-emerald-300/25 bg-slate-950/65 text-emerald-100"
-            }`}
-          >
-            {game.phase === "SELECTING_TRUMP"
-              ? isYourTurn
-                ? "Choose the hidden Hukum (trump suit) below"
-                : "Waiting for hidden Hukum selection..."
-              : game.phase === "BIDDING"
-              ? isYourTurn
-                ? "Your turn to Bid or Pass"
-                : `Bidding: ${seatsByIndex.get(game.currentTurnSeat)?.displayName ?? "..."}`
-              : game.phase === "CALLING_PARTNER"
-              ? isYourTurn
-                ? `Choose Hukum suit & ${requiredPartners} partner card${requiredPartners > 1 ? "s" : ""}`
-                : "Winner is choosing Hukum & partner..."
-              : game.phase === "COMPLETED"
-              ? game.result?.summary ?? "Match Complete"
-              : isYourTurn
-              ? `Your turn — Tap a glowing card (${game.legalCards.length} playable)`
-              : `Waiting for ${seatsByIndex.get(game.currentTurnSeat)?.displayName ?? "..."}`}
-          </div>
+        {/* Live 15-Second Turn Countdown + Phase Prompt */}
+        <div className="my-1 shrink-0 sm:mb-2">
+          {secondsLeft !== null && !displayingCompletedTrick && !dealing ? (
+            <TurnTimerBar
+              secondsLeft={secondsLeft}
+              totalSeconds={timerDuration}
+              isYourTurn={isYourTurn}
+              activeName={
+                game.phase === "SELECTING_TRUMP"
+                  ? `${activeTurnName} (Hukum)`
+                  : game.phase === "BIDDING"
+                  ? `${activeTurnName} (Bid)`
+                  : game.phase === "CALLING_PARTNER"
+                  ? `${activeTurnName} (Bheru)`
+                  : activeTurnName
+              }
+            />
+          ) : (
+            <div className="flex justify-center">
+              <div
+                className={`rounded-full border px-3 py-0.5 text-[11px] font-bold backdrop-blur sm:px-4 sm:py-1 sm:text-xs ${
+                  isYourTurn
+                    ? "border-amber-300 bg-amber-400/20 text-amber-200 animate-turn-pulse"
+                    : "border-emerald-300/25 bg-slate-950/65 text-emerald-100"
+                }`}
+              >
+                {game.phase === "SELECTING_TRUMP"
+                  ? isYourTurn
+                    ? "Choose the hidden Hukum below"
+                    : "Waiting for hidden Hukum..."
+                  : game.phase === "BIDDING"
+                  ? isYourTurn
+                    ? "Your turn to Bid or Pass"
+                    : `Bidding: ${activeTurnName}`
+                  : game.phase === "CALLING_PARTNER"
+                  ? isYourTurn
+                    ? `Choose Hukum & ${requiredPartners} partner${requiredPartners > 1 ? "s" : ""}`
+                    : "Choosing Hukum & partner..."
+                  : game.phase === "COMPLETED"
+                  ? game.result?.summary ?? "Match Complete"
+                  : isYourTurn
+                  ? `Tap a glowing card (${game.legalCards.length} playable)`
+                  : `Waiting for ${activeTurnName}`}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Interactive Phase Panels (Hide Trump / Bidding / Partner Call) */}
+        {/* Interactive Phase Panels (Hide Trump / Bidding / Partner Call — compact on mobile!) */}
         {isYourTurn && game.phase === "SELECTING_TRUMP" && (
-          <div className="mx-auto mb-3 flex w-full max-w-md flex-col items-center gap-3 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-4 shadow-xl">
-            <p className="text-sm font-extrabold text-amber-300">
+          <div className="mx-auto mb-1 flex w-full max-w-md shrink-0 flex-col items-center gap-2 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2.5 shadow-xl sm:mb-3 sm:gap-3 sm:p-4">
+            <p className="text-xs font-extrabold text-amber-300 sm:text-sm">
               Lock Hidden Hukum (Main Color)
             </p>
-            <div className="grid w-full grid-cols-4 gap-2">
+            <div className="grid w-full grid-cols-4 gap-1.5 sm:gap-2">
               {ALL_SUITS.map((s) => (
                 <button
                   key={s}
@@ -1291,11 +1381,10 @@ function RoomPageContent() {
                   onClick={() =>
                     sendAction({ type: "SELECT_HIDE_TRUMP", suit: s })
                   }
-                  className={`cursor-pointer rounded-xl border-2 py-3 text-center transition hover:scale-105 ${SUIT_META[s].badge}`}
+                  className={`cursor-pointer rounded-xl border-2 py-2 text-center transition hover:scale-105 sm:py-3 ${SUIT_META[s].badge}`}
                 >
-                  <div className="text-3xl leading-none">{SUIT_META[s].symbol}</div>
-                  <div className="mt-1 text-[10px] font-bold">{SUIT_META[s].name}</div>
-                  <div className="text-[9px] opacity-80">{SUIT_META[s].colorLabel}</div>
+                  <div className="text-2xl leading-none sm:text-3xl">{SUIT_META[s].symbol}</div>
+                  <div className="mt-0.5 text-[9px] font-bold sm:mt-1 sm:text-[10px]">{SUIT_META[s].name}</div>
                 </button>
               ))}
             </div>
@@ -1303,21 +1392,21 @@ function RoomPageContent() {
         )}
 
         {isYourTurn && game.phase === "BIDDING" && game.blackThree && (
-          <div className="mx-auto mb-3 flex w-full max-w-md flex-col items-center gap-3 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-4 shadow-xl">
-            <div className="flex w-full items-center justify-between text-xs text-slate-300">
+          <div className="mx-auto mb-1 flex w-full max-w-md shrink-0 flex-col items-center gap-2 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2.5 shadow-xl sm:mb-3 sm:gap-3 sm:p-4">
+            <div className="flex w-full items-center justify-between text-[11px] text-slate-300 sm:text-xs">
               <span>
-                Current High:{" "}
+                High:{" "}
                 <strong className="text-amber-300">
                   {game.blackThree.currentHighestBid || "None"}
                 </strong>
               </span>
               <span>
-                Min Next:{" "}
+                Min:{" "}
                 <strong className="text-white">{game.blackThree.minNextBid}</strong>{" "}
                 / {maxBidVal}
               </span>
             </div>
-            <div className="flex w-full items-center gap-3">
+            <div className="flex w-full items-center gap-2 sm:gap-3">
               <input
                 type="range"
                 min={game.blackThree.minNextBid}
@@ -1330,7 +1419,7 @@ function RoomPageContent() {
                 onChange={(e) => setBidValue(Number(e.target.value))}
                 className="flex-1 accent-amber-400"
               />
-              <span className="w-16 rounded-lg bg-slate-900 py-1.5 text-center font-mono text-base font-black text-amber-300">
+              <span className="w-14 rounded-lg bg-slate-900 py-1 text-center font-mono text-sm font-black text-amber-300 sm:w-16 sm:py-1.5 sm:text-base">
                 {Math.max(game.blackThree.minNextBid, Math.min(maxBidVal, bidValue))}
               </span>
             </div>
@@ -1338,7 +1427,7 @@ function RoomPageContent() {
               <button
                 type="button"
                 onClick={() => sendAction({ type: "PASS_BID" })}
-                className="cursor-pointer rounded-xl border border-slate-700 bg-slate-800 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700"
+                className="cursor-pointer rounded-xl border border-slate-700 bg-slate-800 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 sm:py-2 sm:text-sm"
               >
                 Pass
               </button>
@@ -1353,7 +1442,7 @@ function RoomPageContent() {
                     ),
                   })
                 }
-                className="cursor-pointer rounded-xl bg-amber-400 py-2 text-sm font-black text-slate-950 hover:bg-amber-300"
+                className="cursor-pointer rounded-xl bg-amber-400 py-1.5 text-xs font-black text-slate-950 hover:bg-amber-300 sm:py-2 sm:text-sm"
               >
                 Place Bid
               </button>
@@ -1362,7 +1451,7 @@ function RoomPageContent() {
         )}
 
         {isYourTurn && game.phase === "CALLING_PARTNER" && (
-          <div className="mx-auto mb-3 flex w-full max-w-xl flex-col gap-3 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-4 shadow-xl">
+          <div className="mx-auto mb-1 flex w-full max-w-xl shrink-0 flex-col gap-2 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2.5 shadow-xl sm:mb-3 sm:gap-3 sm:p-4">
             <p className="text-center text-sm font-extrabold text-amber-300">
               Declare Hukum (Trump) &amp; Call {requiredPartners} Hidden Partner Card
               {requiredPartners > 1 ? "s" : ""}
@@ -1494,8 +1583,8 @@ function RoomPageContent() {
         )}
 
         {/* South Player Hand (Auto-Sorted, Staggered Deal Animation, Trump & Mindi Highlighted!) */}
-        <div className="space-y-1.5">
-          <div className="hand-scroll flex items-end justify-start overflow-x-auto px-2 pt-4 pb-2 sm:justify-center">
+        <div className="shrink-0 space-y-1">
+          <div className="hand-scroll flex items-end justify-start overflow-x-auto px-1 pt-2.5 pb-1 sm:justify-center sm:px-2 sm:pt-4 sm:pb-2">
             <div
               className={`flex items-end ${
                 game.yourHand.length > 13
@@ -1545,49 +1634,58 @@ function RoomPageContent() {
             </div>
           </div>
 
-          {/* High-Visibility Self Score Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/35 bg-slate-950/75 px-3 py-1.5 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
+          {/* High-Visibility Self Score Bar (tap name to rename anytime!) */}
+          <div className="flex items-center justify-between gap-1.5 rounded-xl border border-emerald-500/35 bg-slate-950/80 px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <span
                 className={
                   voice.speakingPeers[user.username]
-                    ? "inline-block h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/60"
+                    ? "inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400 ring-2 ring-emerald-400/60"
                     : voice.micEnabled
-                    ? "inline-block h-2.5 w-2.5 rounded-full bg-rose-400"
-                    : "inline-block h-2.5 w-2.5 rounded-full bg-slate-600"
+                    ? "inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-rose-400"
+                    : "inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-slate-600"
                 }
               />
-              <span className="font-bold text-white">
-                You ({seatsByIndex.get(viewerSeat)?.displayName})
-              </span>
-              <span className="rounded-md bg-slate-800 px-2 py-0.5 font-bold text-amber-200">
-                {game.tricksWon[viewerSeat] ?? 0} Shar
+              <button
+                type="button"
+                onClick={openNameModal}
+                title="Change your player name"
+                className="flex min-w-0 cursor-pointer items-center gap-1 font-bold text-white hover:text-amber-300"
+              >
+                <span className="max-w-[92px] truncate sm:max-w-[160px]">
+                  {seatsByIndex.get(viewerSeat)?.displayName ?? user.displayName}
+                </span>
+                <Pencil className="h-2.5 w-2.5 shrink-0 text-amber-300/80" />
+              </button>
+              <span className="shrink-0 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 sm:px-2 sm:text-xs">
+                {game.tricksWon[viewerSeat] ?? 0}S
               </span>
               {game.gameType === "MINDI" ? (
-                <div className="flex items-center gap-1.5">
-                  <span className="rounded-md bg-emerald-600 px-2 py-0.5 font-black text-white">
-                    {game.mindisWon[viewerSeat] ?? 0} Mindi
+                <div className="flex shrink-0 items-center gap-1">
+                  <span className="rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-black text-white sm:px-2 sm:text-xs">
+                    {game.mindisWon[viewerSeat] ?? 0}M
                   </span>
                   {(game.capturedMindisBySeat?.[viewerSeat] ?? []).map((mc, idx) => (
                     <MindiChip key={`${mc}-${idx}`} code={mc} size="xs" />
                   ))}
                 </div>
               ) : game.blackThree ? (
-                <span className="rounded-md bg-amber-400 px-2.5 py-0.5 font-mono text-xs font-black text-slate-950 shadow">
-                  {game.blackThree.capturedPoints?.[viewerSeat] ?? 0} pts
+                <span className="shrink-0 rounded-md bg-amber-400 px-2 py-0.5 font-mono text-[10px] font-black text-slate-950 shadow sm:text-xs">
+                  {game.blackThree.capturedPoints?.[viewerSeat] ?? 0}p
                 </span>
               ) : null}
             </div>
-            <span className="text-[11px] font-medium text-emerald-200/75">
-              Auto-sorted · {game.yourHand.length} cards
+            <span className="shrink-0 text-[10px] font-medium text-emerald-200/75 sm:text-[11px]">
+              <span className="hidden sm:inline">Auto-sorted · </span>
+              {game.yourHand.length}c
             </span>
           </div>
         </div>
       </div>
 
-      {/* Last Trick Popover */}
+      {/* Last Trick Popover (overlay on mobile so zero layout jump/scroll) */}
       {showLastTrick && (
-        <div className="rounded-xl border border-emerald-700/60 bg-slate-950/90 p-3 text-xs">
+        <div className="fixed inset-x-2 bottom-2 z-50 rounded-xl border border-emerald-700/80 bg-slate-950/95 p-3 text-xs shadow-2xl sm:static sm:inset-auto sm:z-auto sm:bg-slate-950/90">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-semibold text-emerald-300">
               Last Trick
@@ -1622,9 +1720,9 @@ function RoomPageContent() {
         </div>
       )}
 
-      {/* Event Log Drawer */}
+      {/* Event Log Drawer (overlay on mobile) */}
       {showLog && (
-        <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/90 p-3 text-xs">
+        <div className="fixed inset-x-2 bottom-2 z-50 max-h-48 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-xs shadow-2xl sm:static sm:inset-auto sm:z-auto sm:max-h-44 sm:bg-slate-950/90">
           <div className="mb-1.5 flex items-center justify-between">
             <span className="font-semibold text-amber-300">Match Log</span>
             <button
@@ -1727,6 +1825,7 @@ function RoomPageContent() {
         currentUsername={user.username}
         open={chatOpen}
         unreadCount={unreadChat}
+        hideFabOnMobile
         onToggle={() =>
           setChatOpen((o) => {
             if (!o) setUnreadChat(0);
@@ -1805,7 +1904,7 @@ function OpponentBadge({
 }) {
   return (
     <div
-      className={`flex min-w-[128px] max-w-[180px] flex-col gap-1 rounded-2xl border-2 px-2.5 py-1.5 backdrop-blur transition ${
+      className={`flex min-w-[96px] max-w-[148px] flex-col gap-0.5 rounded-xl border-2 px-1.5 py-1 backdrop-blur transition sm:min-w-[128px] sm:max-w-[180px] sm:gap-1 sm:rounded-2xl sm:px-2.5 sm:py-1.5 ${
         isTurn
           ? "border-amber-400 bg-amber-400/20 animate-turn-pulse"
           : isSpeaking
@@ -1813,15 +1912,15 @@ function OpponentBadge({
           : "border-emerald-200/25 bg-slate-950/75"
       }`}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
         <span
-          className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black text-slate-950 ${
+          className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-slate-950 sm:h-7 sm:w-7 sm:text-xs ${
             isSpeaking ? "ring-2 ring-emerald-400" : ""
           }`}
           style={{ backgroundColor: seat?.avatarColor ?? "#64748b" }}
         >
           {seat?.bot ? (
-            <Bot className="h-4 w-4" />
+            <Bot className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           ) : (
             (seat?.displayName ?? `S${seatIndex + 1}`).charAt(0).toUpperCase()
           )}
@@ -1832,23 +1931,23 @@ function OpponentBadge({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-bold text-white">
+          <p className="truncate text-[10px] font-bold text-white sm:text-xs">
             {seat?.displayName ?? `Seat ${seatIndex + 1}`}
           </p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px]">
-            <span className="rounded bg-slate-800 px-1 py-0.5 font-semibold text-slate-200">
+          <div className="mt-0.5 flex flex-wrap items-center gap-0.5 text-[9px] sm:gap-1 sm:text-[10px]">
+            <span className="rounded bg-slate-800 px-1 py-0.5 font-semibold leading-none text-slate-200">
               {cardCount}c
             </span>
-            <span className="rounded bg-slate-800 px-1 py-0.5 font-bold text-amber-200">
+            <span className="rounded bg-slate-800 px-1 py-0.5 font-bold leading-none text-amber-200">
               {tricksWon}S
             </span>
             {isMindi ? (
-              <span className="rounded bg-emerald-600 px-1.5 py-0.5 font-black text-white">
+              <span className="rounded bg-emerald-600 px-1 py-0.5 font-black leading-none text-white sm:px-1.5">
                 {mindisWon}M
               </span>
             ) : capturedPts !== undefined ? (
-              <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono font-black text-slate-950">
-                {capturedPts} pts
+              <span className="rounded bg-amber-400 px-1 py-0.5 font-mono font-black leading-none text-slate-950 sm:px-1.5">
+                {capturedPts}p
               </span>
             ) : null}
           </div>

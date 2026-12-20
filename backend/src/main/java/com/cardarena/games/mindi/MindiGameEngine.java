@@ -426,6 +426,8 @@ public class MindiGameEngine implements GameEngine {
                 visibleTrump != null ? visibleTrump.getCode() : null,
                 trumpRevealed,
                 leadSuit != null ? leadSuit.getCode() : null,
+                null,
+                15,
                 handCodes,
                 legalCodes,
                 trickViews,

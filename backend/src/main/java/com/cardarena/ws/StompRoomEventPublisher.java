@@ -48,7 +48,8 @@ public class StompRoomEventPublisher implements RoomEventPublisher {
             if (seat == null || seat.isBot()) {
                 continue;
             }
-            PlayerGameView privateView = room.getEngine().viewForSeat(i);
+            PlayerGameView privateView = room.getEngine().viewForSeat(i)
+                    .withTurnDeadline(room.getTurnDeadlineEpochMs(), 15);
             try {
                 // Sent strictly to the individual authenticated user queue — never leaks other hands
                 messagingTemplate.convertAndSendToUser(

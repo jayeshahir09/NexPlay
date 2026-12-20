@@ -43,6 +43,12 @@ public final class AuthDtos {
             String refreshToken
     ) {}
 
+    public record UpdateProfileRequest(
+            @NotBlank(message = "Name is required")
+            @Size(min = 2, max = 24, message = "Name must be 2 to 24 characters")
+            String displayName
+    ) {}
+
     public record UserProfile(
             UUID id,
             String username,

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -18,7 +18,15 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Card Arena — Mindi & Black Three Multiplayer",
   description:
-    "Play four-player real-time online Mindi (Dehla Pakad) and Black Three (Kali Teeli) with friends or smart bots.",
+    "Play 4-to-8 player real-time online Mindi (Dehla Pakad) and Black Three (Kali Teeli) with friends or smart bots.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  viewportFit: "cover",
+  themeColor: "#022c22",
 };
 
 export default function RootLayout({

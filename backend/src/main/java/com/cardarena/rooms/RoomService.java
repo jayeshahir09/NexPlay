@@ -31,6 +31,8 @@ import java.util.concurrent.TimeUnit;
 public class RoomService {
 
     private static final Logger log = LoggerFactory.getLogger(RoomService.class);
+    public static final int TURN_TIMER_SECONDS = 15;
+    private static final long TRICK_REVEAL_GRACE_MS = 2_400L;
     private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final String[] BOT_NAMES = {
             "Aarav (Bot)", "Diya (Bot)", "Kabir (Bot)", "Meera (Bot)",
@@ -76,6 +78,9 @@ public class RoomService {
         int maxPlayers = request.maxPlayers() == null ? 4 : request.maxPlayers();
         if (maxPlayers < 4 || maxPlayers > 8) {
             throw ApiException.badRequest("INVALID_PLAYER_COUNT", "Player count must be between 4 and 8.");
+        }
+        if (gameType == GameType.MINDI && maxPlayers % 2 != 0) {
+            throw ApiException.badRequest("MINDI_REQUIRES_EVEN_PLAYERS", "Mindi requires an even number of players (4, 6, or 8).");
         }
 
         String code = generateUniqueCode();
@@ -277,9 +282,9 @@ public class RoomService {
                         room.getMaxPlayers() + " players (or bots) are required to start.");
             }
             startEngineLocked(room);
+            scheduleNextTurnLocked(room, false);
             eventPublisher.publishLobbyUpdate(room);
             eventPublisher.publishGameState(room);
-            scheduleBotTurnIfNeededLocked(room);
             return toResponse(room, userId);
         }
     }
@@ -293,9 +298,9 @@ public class RoomService {
             }
             room.advanceDealer();
             startEngineLocked(room);
+            scheduleNextTurnLocked(room, false);
             eventPublisher.publishLobbyUpdate(room);
             eventPublisher.publishGameState(room);
-            scheduleBotTurnIfNeededLocked(room);
             return toResponse(room, userId);
         }
     }
@@ -328,6 +333,19 @@ public class RoomService {
         }
     }
 
+    public void updatePlayerDisplayName(UUID userId, String newDisplayName) {
+        if (userId == null || newDisplayName == null || newDisplayName.isBlank()) return;
+        for (GameRoom room : rooms.values()) {
+            synchronized (room.getLock()) {
+                int seat = room.findSeatByUserId(userId);
+                if (seat >= 0) {
+                    room.getSeat(seat).setDisplayName(newDisplayName);
+                    eventPublisher.publishLobbyUpdate(room);
+                }
+            }
+        }
+    }
+
     private void fillBotsAndStartLocked(GameRoom room) {
         for (int i = 0; i < room.getMaxPlayers(); i++) {
             if (room.getSeat(i) == null) {
@@ -337,9 +355,9 @@ public class RoomService {
             }
         }
         startEngineLocked(room);
+        scheduleNextTurnLocked(room, false);
         eventPublisher.publishLobbyUpdate(room);
         eventPublisher.publishGameState(room);
-        scheduleBotTurnIfNeededLocked(room);
     }
 
     private void startEngineLocked(GameRoom room) {
@@ -356,33 +374,50 @@ public class RoomService {
 
     private void handlePostActionLocked(GameRoom room) {
         GameEngine engine = room.getEngine();
+        boolean trickJustCompleted = engine.viewForSeat(0).currentTrick().isEmpty()
+                && !engine.viewForSeat(0).lastTrick().isEmpty();
+
         if (engine.isCompleted() && !room.isResultPersisted()) {
+            room.nextTurnEpoch();
+            room.setTurnDeadlineEpochMs(null);
             room.setStatus(RoomDtos.RoomStatus.COMPLETED);
             room.setResultPersisted(true);
             persistResult(room, engine);
             eventPublisher.publishLobbyUpdate(room);
+            eventPublisher.publishGameState(room);
+            return;
         }
+        scheduleNextTurnLocked(room, trickJustCompleted);
         eventPublisher.publishGameState(room);
-        scheduleBotTurnIfNeededLocked(room);
     }
 
-    private void scheduleBotTurnIfNeededLocked(GameRoom room) {
+    private void scheduleNextTurnLocked(GameRoom room, boolean trickJustCompleted) {
         GameEngine engine = room.getEngine();
+        long epoch = room.nextTurnEpoch();
         if (engine == null || engine.isCompleted()) {
+            room.setTurnDeadlineEpochMs(null);
             return;
         }
         int turnSeat = engine.getCurrentTurnSeat();
         GameRoom.RoomSeat seat = room.getSeat(turnSeat);
+        String code = room.getCode();
         if (seat != null && seat.isBot()) {
-            String code = room.getCode();
-            botScheduler.schedule(() -> runBotStep(code, turnSeat), 650, TimeUnit.MILLISECONDS);
+            room.setTurnDeadlineEpochMs(null);
+            long botDelayMs = trickJustCompleted ? TRICK_REVEAL_GRACE_MS + 450L : 700L;
+            botScheduler.schedule(() -> runBotStep(code, turnSeat, epoch), botDelayMs, TimeUnit.MILLISECONDS);
+        } else {
+            // Give human players a full 15 seconds (plus reveal buffer when a trick just ended)
+            long totalDelayMs = (TURN_TIMER_SECONDS * 1000L) + (trickJustCompleted ? TRICK_REVEAL_GRACE_MS : 0L);
+            room.setTurnDeadlineEpochMs(Instant.now().toEpochMilli() + totalDelayMs);
+            botScheduler.schedule(() -> runTurnTimeout(code, turnSeat, epoch), totalDelayMs, TimeUnit.MILLISECONDS);
         }
     }
 
-    private void runBotStep(String code, int expectedSeat) {
+    private void runBotStep(String code, int expectedSeat, long expectedEpoch) {
         GameRoom room = rooms.get(code);
         if (room == null) return;
         synchronized (room.getLock()) {
+            if (room.getTurnEpoch() != expectedEpoch) return;
             GameEngine engine = room.getEngine();
             if (engine == null || engine.isCompleted()) return;
             if (engine.getCurrentTurnSeat() != expectedSeat) return;
@@ -395,6 +430,29 @@ public class RoomService {
                 handlePostActionLocked(room);
             } catch (Exception ex) {
                 log.error("Bot step failed in room={} seat={}", code, expectedSeat, ex);
+            }
+        }
+    }
+
+    private void runTurnTimeout(String code, int expectedSeat, long expectedEpoch) {
+        GameRoom room = rooms.get(code);
+        if (room == null) return;
+        synchronized (room.getLock()) {
+            if (room.getTurnEpoch() != expectedEpoch) return;
+            GameEngine engine = room.getEngine();
+            if (engine == null || engine.isCompleted()) return;
+            if (engine.getCurrentTurnSeat() != expectedSeat) return;
+            GameRoom.RoomSeat seat = room.getSeat(expectedSeat);
+            if (seat == null || seat.isBot()) return;
+
+            try {
+                GameActionRequest autoAction = engine.chooseBotAction(expectedSeat);
+                engine.applyAction(expectedSeat, autoAction);
+                eventPublisher.sendUserError(seat.getUsername(), "AUTO_PLAYED", "Time's up (15s) — played automatically!");
+                log.info("Auto-played timed-out turn room={} seat={} user={}", code, expectedSeat, seat.getUsername());
+                handlePostActionLocked(room);
+            } catch (Exception ex) {
+                log.error("Turn timeout auto-play failed in room={} seat={}", code, expectedSeat, ex);
             }
         }
     }
@@ -475,7 +533,9 @@ public class RoomService {
                 room.getMaxPlayers(),
                 yourSeat,
                 room.toSeatViews(),
-                (room.getEngine() != null && yourSeat >= 0) ? room.getEngine().viewForSeat(yourSeat) : null,
+                (room.getEngine() != null && yourSeat >= 0)
+                        ? room.getEngine().viewForSeat(yourSeat).withTurnDeadline(room.getTurnDeadlineEpochMs(), TURN_TIMER_SECONDS)
+                        : null,
                 yourSeat >= 0 ? room.getChatHistory() : List.of()
         );
     }

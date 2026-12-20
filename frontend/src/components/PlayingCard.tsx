@@ -19,9 +19,9 @@ interface PlayingCardProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<PlayingCardProps["size"]>, string> = {
-  xs: "h-12 w-8 rounded-md text-[10px]",
-  sm: "h-16 w-11 rounded-lg text-xs",
-  md: "h-24 w-16 rounded-xl text-sm sm:h-28 sm:w-[76px]",
+  xs: "h-11 w-[30px] rounded-md text-[10px]",
+  sm: "h-[58px] w-[42px] rounded-lg text-[11px] sm:h-16 sm:w-11 sm:text-xs",
+  md: "h-[82px] w-[56px] rounded-xl text-xs sm:h-28 sm:w-[76px] sm:text-sm",
   lg: "h-28 w-[74px] rounded-xl text-base sm:h-32 sm:w-[88px]",
 };
 

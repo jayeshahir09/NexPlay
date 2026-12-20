@@ -65,6 +65,7 @@ export interface BlackThreeMeta {
   revealedPartnerSeat: number | null;
   revealedPartnerSeats: number[];
   capturedPoints: number[];
+  teamsCombined: boolean;
   bidderTeamPoints: number;
   defenderTeamPoints: number;
 }
@@ -105,6 +106,8 @@ export interface PlayerGameView {
   trumpSuit: string | null;
   trumpRevealed: boolean;
   leadSuit: string | null;
+  turnDeadlineEpochMs: number | null;
+  turnDurationSeconds: number | null;
   yourHand: string[];
   legalCards: string[];
   currentTrick: TrickCardView[];

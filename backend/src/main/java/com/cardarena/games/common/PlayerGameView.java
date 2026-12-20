@@ -25,6 +25,8 @@ public record PlayerGameView(
         String trumpSuit,
         boolean trumpRevealed,
         String leadSuit,
+        Long turnDeadlineEpochMs,
+        Integer turnDurationSeconds,
         List<String> yourHand,
         List<String> legalCards,
         List<TrickCardView> currentTrick,
@@ -41,6 +43,19 @@ public record PlayerGameView(
         List<String> eventLog,
         GameResult result
 ) {
+    public PlayerGameView withTurnDeadline(Long deadlineEpochMs, Integer durationSeconds) {
+        return new PlayerGameView(
+                gameType, variant, phase, playerCount, totalTricks, totalMindis,
+                deckCount, removedCardsCount, removedCardsSummary, teamMode,
+                viewerSeat, dealerSeat, currentTurnSeat, trickNumber,
+                trumpSuit, trumpRevealed, leadSuit, deadlineEpochMs, durationSeconds,
+                yourHand, legalCards, currentTrick, lastTrick, lastTrickWinnerSeat,
+                handCounts, tricksWon, mindisWon, capturedMindisBySeat,
+                teamMindis, teamTricks, teamCapturedMindis,
+                blackThree, eventLog, result
+        );
+    }
+
     public record TrickCardView(int seatIndex, String cardCode) {}
 
     public record BlackThreeMeta(
@@ -56,6 +71,7 @@ public record PlayerGameView(
             Integer revealedPartnerSeat,
             List<Integer> revealedPartnerSeats,
             int[] capturedPoints,
+            boolean teamsCombined,
             int bidderTeamPoints,
             int defenderTeamPoints
     ) {}

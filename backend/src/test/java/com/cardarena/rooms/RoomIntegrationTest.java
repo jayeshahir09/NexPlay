@@ -96,6 +96,21 @@ class RoomIntegrationTest {
         // Unauthorized 5th player cannot inspect an active match
         mockMvc.perform(get("/api/v1/rooms/" + code).header("Authorization", "Bearer " + t5))
                 .andExpect(status().isForbidden());
+
+        // Turn timer deadline is populated for human players (15 seconds)
+        JsonNode startJson = objectMapper.readTree(startRes.getResponse().getContentAsString());
+        assertThat(startJson.at("/game/turnDurationSeconds").asInt()).isEqualTo(15);
+        assertThat(startJson.at("/game/turnDeadlineEpochMs").asLong()).isGreaterThan(0L);
+
+        // Odd player counts (5, 7) are strictly rejected for Mindi
+        mockMvc.perform(post("/api/v1/rooms")
+                        .header("Authorization", "Bearer " + t1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"gameType": "MINDI", "variant": "CUT_TRUMP", "isPublic": true, "maxPlayers": 5}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("MINDI_REQUIRES_EVEN_PLAYERS"));
     }
 
     @Test

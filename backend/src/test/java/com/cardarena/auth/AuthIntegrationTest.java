@@ -100,5 +100,13 @@ class AuthIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Quick Tester"));
+
+        // Player can rename themselves anytime
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"Jayesh King\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Jayesh King"));
     }
 }

@@ -42,6 +42,45 @@ class BlackThreeGameEngineTest {
     }
 
     @Test
+    void keepsPointsIndividualUntilBheruRevealsThenCombinesTeams() {
+        BlackThreeGameEngine engine = new BlackThreeGameEngine(0, 4, new Random(12L));
+        // Bid 150 by seat 1, others pass
+        engine.applyAction(engine.getCurrentTurnSeat(),
+                new GameActionRequest(GameActionRequest.ActionType.PLACE_BID, null, null, 150, null));
+        for (int i = 0; i < 3; i++) {
+            engine.applyAction(engine.getCurrentTurnSeat(),
+                    new GameActionRequest(GameActionRequest.ActionType.PASS_BID, null, null, null, null));
+        }
+        int bidder = engine.getCurrentTurnSeat();
+        // Select trump & valid partner card
+        GameActionRequest pick = engine.chooseBotAction(bidder);
+        engine.applyAction(bidder, pick);
+
+        boolean sawSoloBeforeReveal = false;
+        boolean sawCombinedAfterReveal = false;
+        int safety = 0;
+        while (!engine.isCompleted() && safety++ < 100) {
+            PlayerGameView v = engine.viewForSeat(0);
+            if (v.blackThree().revealedPartnerSeats().isEmpty()) {
+                assertThat(v.blackThree().teamsCombined()).isFalse();
+                assertThat(v.blackThree().bidderTeamPoints()).isZero();
+                assertThat(v.blackThree().defenderTeamPoints()).isZero();
+                sawSoloBeforeReveal = true;
+            } else {
+                assertThat(v.blackThree().teamsCombined()).isTrue();
+                int sum = 0;
+                for (int p : v.blackThree().capturedPoints()) sum += p;
+                assertThat(v.blackThree().bidderTeamPoints() + v.blackThree().defenderTeamPoints()).isEqualTo(sum);
+                sawCombinedAfterReveal = true;
+            }
+            int seat = engine.getCurrentTurnSeat();
+            engine.applyAction(seat, engine.chooseBotAction(seat));
+        }
+        assertThat(sawSoloBeforeReveal).isTrue();
+        assertThat(sawCombinedAfterReveal).isTrue();
+    }
+
+    @Test
     void fullMatchesCompleteForFiveToEightPlayersWithThreeOfSpadesKept() {
         for (int players = 5; players <= 8; players++) {
             BlackThreeGameEngine engine = new BlackThreeGameEngine(0, players, new Random(200L + players));

@@ -553,18 +553,19 @@ public class BlackThreeGameEngine implements GameEngine {
                 .map(p -> new PlayerGameView.TrickCardView(p.seatIndex(), p.card().code()))
                 .toList();
 
+        // Before Bheru (partner) is revealed, EVERY player's points stay strictly individual!
+        // Team points combine only AFTER at least one partner (Bheru) is revealed.
+        boolean teamsCombined = highestBidderSeat != null && !revealedPartnerSeats.isEmpty();
         int bidderTeamPts = 0;
         int defenderPts = 0;
-        if (highestBidderSeat != null) {
+        if (teamsCombined) {
             Set<Integer> bidderTeam = new LinkedHashSet<>();
             bidderTeam.add(highestBidderSeat);
             bidderTeam.addAll(revealedPartnerSeats);
             for (int s : bidderTeam) {
                 bidderTeamPts += capturedPoints[s];
             }
-            if (!revealedPartnerSeats.isEmpty()) {
-                defenderPts = Math.max(0, totalCaptured - bidderTeamPts);
-            }
+            defenderPts = Math.max(0, totalCaptured - bidderTeamPts);
         }
 
         List<String> partnerCodes = calledPartnerCards.stream().map(Card::code).toList();
@@ -584,6 +585,7 @@ public class BlackThreeGameEngine implements GameEngine {
                 firstPartnerSeat,
                 List.copyOf(revealedPartnerSeats),
                 capturedPoints.clone(),
+                teamsCombined,
                 bidderTeamPts,
                 defenderPts
         );
@@ -606,6 +608,8 @@ public class BlackThreeGameEngine implements GameEngine {
                 trumpSuit != null ? trumpSuit.getCode() : null,
                 trumpSuit != null,
                 leadSuit != null ? leadSuit.getCode() : null,
+                null,
+                15,
                 handCodes,
                 legalCodes,
                 trickViews,

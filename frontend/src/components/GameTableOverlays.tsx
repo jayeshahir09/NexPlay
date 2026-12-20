@@ -358,7 +358,39 @@ export function MindiScoreboard({
   const opps = teamCapturedMindis?.[1 - ourTeamIndex] ?? [];
 
   return (
-    <div className="grid grid-cols-1 gap-2 rounded-2xl border-2 border-emerald-500/50 bg-slate-950/90 p-3 shadow-xl backdrop-blur md:grid-cols-[1fr_auto_1fr]">
+    <div className="rounded-xl border-2 border-emerald-500/50 bg-slate-950/90 p-1.5 shadow-xl backdrop-blur sm:rounded-2xl sm:p-3">
+      {/* Ultra-compact 1-row mobile scoreboard (zero vertical scroll!) */}
+      <div className="flex items-center justify-between gap-1.5 text-[10px] font-black md:hidden">
+        <div className="flex items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-950/70 px-1.5 py-1">
+          <span className="text-emerald-300">US</span>
+          <span className="text-white">{teamMindis[ourTeamIndex]}M</span>
+          <span className="text-amber-200">{teamTricks[ourTeamIndex]}S</span>
+          {ours.map((mc, idx) => (
+            <MindiChip key={`m-o-${mc}-${idx}`} code={mc} variant="captured" size="xs" />
+          ))}
+        </div>
+        <div className="flex items-center gap-0.5 text-slate-400">
+          <span>L:</span>
+          {remainingPool.length === 0 ? (
+            <span className="text-amber-300">0</span>
+          ) : (
+            remainingPool.map((mc, idx) => (
+              <MindiChip key={`m-l-${mc}-${idx}`} code={mc} variant="left" size="xs" />
+            ))
+          )}
+        </div>
+        <div className="flex items-center gap-1 rounded-lg border border-rose-500/50 bg-rose-950/60 px-1.5 py-1">
+          {opps.map((mc, idx) => (
+            <MindiChip key={`m-p-${mc}-${idx}`} code={mc} variant="opponent" size="xs" />
+          ))}
+          <span className="text-amber-200">{teamTricks[1 - ourTeamIndex]}S</span>
+          <span className="text-white">{teamMindis[1 - ourTeamIndex]}M</span>
+          <span className="text-rose-300">OP</span>
+        </div>
+      </div>
+
+      {/* Rich desktop scoreboard */}
+      <div className="hidden grid-cols-1 gap-2 md:grid md:grid-cols-[1fr_auto_1fr]">
       {/* Our Team */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/50 bg-emerald-950/50 px-3 py-2 md:justify-start">
         <div className="flex items-center gap-2">
@@ -428,23 +460,29 @@ export function MindiScoreboard({
           </span>
         </div>
       </div>
+      </div>
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
 /* High-Visibility Black Three Points Scoreboard                              */
+/* Shows strictly INDIVIDUAL player points until Bheru (partner) is revealed, */
+/* then combines into Bidders vs Defenders team totals!                       */
 /* -------------------------------------------------------------------------- */
 export function BlackThreeScoreboard({
   meta,
   seatsByIndex,
+  viewerSeat,
 }: {
   meta: BlackThreeMeta;
   seatsByIndex: Map<number, SeatView>;
+  viewerSeat: number;
 }) {
   const maxPts = meta.maxPoints || 250;
   const bid = meta.currentHighestBid || 0;
-  const totalCaptured = (meta.capturedPoints ?? []).reduce((a, b) => a + b, 0);
+  const capturedArr = meta.capturedPoints ?? [];
+  const totalCaptured = capturedArr.reduce((a, b) => a + b, 0);
   const remainingPts = Math.max(0, maxPts - totalCaptured);
   const bidderPct = bid > 0 ? Math.min(100, Math.round((meta.bidderTeamPoints / bid) * 100)) : 0;
   const defenderPct = maxPts > 0 ? Math.min(100, Math.round((meta.defenderTeamPoints / maxPts) * 100)) : 0;
@@ -455,14 +493,85 @@ export function BlackThreeScoreboard({
       ? [meta.calledPartnerCard]
       : [];
 
+  // BEFORE Bheru reveals: show every player's OWN individual points only (zero team combining!)
+  if (!meta.teamsCombined) {
+    return (
+      <div className="rounded-xl border border-amber-500/50 bg-slate-950/92 px-2.5 py-1.5 shadow-lg backdrop-blur sm:rounded-2xl sm:p-2.5">
+        <div className="flex items-center justify-between gap-2 overflow-x-auto">
+          <div className="flex shrink-0 items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 sm:text-xs">
+            <span>Solo Points</span>
+            <span className="hidden rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-300 sm:inline">
+              Combines when Bheru reveals
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {capturedArr.map((pts, sIdx) => {
+              const name =
+                sIdx === viewerSeat
+                  ? "You"
+                  : seatsByIndex.get(sIdx)?.displayName?.split(" ")[0] ?? `S${sIdx + 1}`;
+              const isBidder = meta.highestBidderSeat === sIdx;
+              return (
+                <span
+                  key={sIdx}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[10px] font-bold sm:px-2 sm:py-1 sm:text-xs ${
+                    isBidder
+                      ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                      : sIdx === viewerSeat
+                      ? "border-emerald-400/70 bg-emerald-950/70 text-emerald-100"
+                      : "border-slate-700 bg-slate-900 text-slate-200"
+                  }`}
+                >
+                  <span className="max-w-[54px] truncate">{name}</span>
+                  <span className="font-mono font-black text-white">{pts}</span>
+                </span>
+              );
+            })}
+            <span className="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+              {remainingPts}L
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-2.5 rounded-2xl border-2 border-amber-500/50 bg-slate-950/90 p-3 shadow-xl backdrop-blur md:grid-cols-[1.2fr_auto_1fr]">
+    <div className="rounded-xl border-2 border-amber-500/50 bg-slate-950/90 p-1.5 shadow-xl backdrop-blur sm:rounded-2xl sm:p-3">
+      {/* Compact 1-row mobile view */}
+      <div className="flex items-center justify-between gap-2 text-[11px] font-black md:hidden">
+        <span className="rounded-lg border border-amber-400/60 bg-amber-950/60 px-2 py-1 text-amber-200">
+          BID {meta.bidderTeamPoints}/{bid || "—"}
+        </span>
+        <div className="flex items-center gap-1">
+          {partnerCodes.map((pc, idx) => {
+            const p = parseCardCode(pc);
+            return (
+              <span
+                key={`${pc}-${idx}`}
+                className={`rounded border bg-white px-1 py-0.5 font-mono text-[10px] font-black leading-none ${
+                  p.isRed ? "border-rose-400 text-rose-600" : "border-slate-500 text-slate-950"
+                }`}
+              >
+                {p.rank}{p.symbol}
+              </span>
+            );
+          })}
+          <span className="text-[9px] text-emerald-300">{remainingPts}L</span>
+        </div>
+        <span className="rounded-lg border border-sky-400/60 bg-sky-950/60 px-2 py-1 text-sky-200">
+          DEF {meta.defenderTeamPoints}
+        </span>
+      </div>
+
+      {/* Rich desktop view */}
+      <div className="hidden gap-2.5 md:grid md:grid-cols-[1.2fr_auto_1fr]">
       {/* Bidders Progress */}
       <div className="space-y-1 rounded-xl border border-amber-500/40 bg-amber-950/35 px-3 py-2">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
             <Trophy className="h-3.5 w-3.5" />
-            Bidders Points
+            Bidders Points (Combined)
           </span>
           <span className="font-mono text-base font-black text-white">
             {meta.bidderTeamPoints}{" "}
@@ -490,14 +599,14 @@ export function BlackThreeScoreboard({
       </div>
 
       {/* Center Target / Partner Cards */}
-      <div className="flex flex-col items-center justify-center gap-1 border-y border-slate-800 py-1.5 md:border-x md:border-y-0 md:px-4 md:py-0">
+      <div className="flex flex-col items-center justify-center gap-1 border-x border-slate-800 px-4 py-0">
         <span className="rounded-full bg-slate-800 px-2.5 py-0.5 font-mono text-xs font-black text-emerald-300">
           {remainingPts} pts left
         </span>
         {partnerCodes.length > 0 && (
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Partner{partnerCodes.length > 1 ? "s" : ""}:
+              Bheru:
             </span>
             {partnerCodes.map((pc, idx) => {
               const p = parseCardCode(pc);
@@ -522,7 +631,7 @@ export function BlackThreeScoreboard({
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
             <Shield className="h-3.5 w-3.5" />
-            Defenders
+            Defenders (Combined)
           </span>
           <span className="font-mono text-base font-black text-white">
             {meta.defenderTeamPoints}{" "}
@@ -536,13 +645,68 @@ export function BlackThreeScoreboard({
           />
         </div>
         <p className="text-[11px] text-sky-200/80">
-          {(meta.revealedPartnerSeats?.length ?? 0) > 0
-            ? `Partners found: ${meta.revealedPartnerSeats
-                .map((s) => seatsByIndex.get(s)?.displayName?.split(" ")[0] ?? `S${s + 1}`)
-                .join(", ")}`
-            : "Partner identity hidden until played"}
+          Bheru revealed:{" "}
+          {meta.revealedPartnerSeats
+            .map((s) => seatsByIndex.get(s)?.displayName?.split(" ")[0] ?? `S${s + 1}`)
+            .join(", ")}
         </p>
       </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Compact 15-Second Turn Countdown Bar                                       */
+/* -------------------------------------------------------------------------- */
+export function TurnTimerBar({
+  secondsLeft,
+  totalSeconds = 15,
+  isYourTurn,
+  activeName,
+}: {
+  secondsLeft: number;
+  totalSeconds?: number;
+  isYourTurn: boolean;
+  activeName: string;
+}) {
+  const pct = Math.max(0, Math.min(100, (secondsLeft / totalSeconds) * 100));
+  const urgent = secondsLeft <= 4;
+  const warn = secondsLeft <= 7 && secondsLeft > 4;
+  const barColor = urgent
+    ? "bg-rose-500"
+    : warn
+    ? "bg-amber-400"
+    : isYourTurn
+    ? "bg-emerald-400"
+    : "bg-sky-400/80";
+
+  return (
+    <div
+      className={`flex items-center gap-2 rounded-xl border px-2.5 py-1 text-[11px] font-bold backdrop-blur ${
+        isYourTurn
+          ? urgent
+            ? "border-rose-400 bg-rose-950/75 text-rose-200 animate-pulse"
+            : "border-amber-400/80 bg-amber-400/15 text-amber-200"
+          : "border-emerald-300/20 bg-slate-950/65 text-emerald-100"
+      }`}
+    >
+      <span className="max-w-[160px] shrink-0 truncate sm:max-w-none">
+        {isYourTurn ? "YOUR TURN" : `${activeName}`}
+      </span>
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-900">
+        <div
+          className={`h-full rounded-full transition-all duration-200 ${barColor}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <span
+        className={`w-7 shrink-0 text-right font-mono text-xs font-black ${
+          urgent ? "text-rose-300" : warn ? "text-amber-300" : "text-white"
+        }`}
+      >
+        {Math.max(0, Math.ceil(secondsLeft))}s
+      </span>
     </div>
   );
 }

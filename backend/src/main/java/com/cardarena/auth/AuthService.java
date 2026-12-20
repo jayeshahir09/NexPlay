@@ -11,6 +11,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class AuthService {
@@ -25,6 +27,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final boolean authEnabled;
+    private final ConcurrentHashMap<String, String> lastNameByIp = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, AtomicInteger> ipGuestCounters = new ConcurrentHashMap<>();
 
     public AuthService(
             UserRepository userRepository,
@@ -42,14 +46,31 @@ public class AuthService {
 
     @Transactional
     public IssuedAuth createGuestSession(String requestedDisplayName) {
+        return createGuestSession(requestedDisplayName, null);
+    }
+
+    @Transactional
+    public IssuedAuth createGuestSession(String requestedDisplayName, String clientIp) {
         if (authEnabled) {
             throw ApiException.forbidden("GUEST_DISABLED", "Guest mode is disabled. Please sign in.");
         }
+        String ipKey = (clientIp == null || clientIp.isBlank()) ? "unknown" : clientIp.trim();
+        int seq = ipGuestCounters.computeIfAbsent(ipKey, k -> new AtomicInteger(0)).incrementAndGet();
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toLowerCase(Locale.ROOT);
         String username = "guest_" + suffix;
-        String displayName = (requestedDisplayName == null || requestedDisplayName.isBlank())
-                ? "Player " + suffix.substring(0, 4).toUpperCase(Locale.ROOT)
-                : requestedDisplayName.trim().substring(0, Math.min(requestedDisplayName.trim().length(), 32));
+
+        String displayName;
+        if (requestedDisplayName != null && !requestedDisplayName.isBlank()) {
+            displayName = sanitizeDisplayName(requestedDisplayName);
+            lastNameByIp.put(ipKey, displayName);
+        } else {
+            String previous = lastNameByIp.get(ipKey);
+            if (previous != null && seq > 1) {
+                displayName = sanitizeDisplayName(previous + " " + seq);
+            } else {
+                displayName = "Player " + suffix.substring(0, 4).toUpperCase(Locale.ROOT);
+            }
+        }
         UUID userId = UUID.randomUUID();
         String color = AVATAR_COLORS.get(Math.floorMod(username.hashCode(), AVATAR_COLORS.size()));
         User guest = new User(
@@ -63,6 +84,31 @@ public class AuthService {
         userRepository.save(guest);
         log.info("Created temporary guest session id={} username={}", userId, username);
         return issueTokensFor(guest);
+    }
+
+    @Transactional
+    public AuthDtos.UserProfile updateDisplayName(UUID userId, String rawName, String clientIp) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "User account not found."));
+        String cleaned = sanitizeDisplayName(rawName);
+        if (cleaned.length() < 2) {
+            throw ApiException.badRequest("INVALID_NAME", "Name must be at least 2 characters.");
+        }
+        user.setDisplayName(cleaned);
+        userRepository.save(user);
+        if (clientIp != null && !clientIp.isBlank()) {
+            lastNameByIp.put(clientIp.trim(), cleaned);
+        }
+        log.info("Updated display name userId={} displayName={}", userId, cleaned);
+        return AuthDtos.UserProfile.from(user);
+    }
+
+    private String sanitizeDisplayName(String raw) {
+        String cleaned = raw == null ? "" : raw.replaceAll("[\\p{Cntrl}]+", "").trim();
+        if (cleaned.length() > 24) {
+            cleaned = cleaned.substring(0, 24).trim();
+        }
+        return cleaned.isEmpty() ? "Player" : cleaned;
     }
 
     @Transactional
