@@ -1,0 +1,32 @@
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+!.env.local.example
+!.env.production.example
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Backend (Maven / Java)
+backend/target/
+*.log
+*.class
+hs_err_pid*
+
+# Frontend (Node / Next.js)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/coverage/
+frontend/.turbo/
+*.tsbuildinfo
+
+# Misc
+tmp/
+dist/

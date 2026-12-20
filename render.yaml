@@ -1,0 +1,45 @@
+# ==========================================================
+# Render Blueprint — Temporary $0/mo Free Backend Deployment
+# Pair with:
+#   - Frontend: Vercel Hobby ($0/mo)
+#   - Database: Neon Free PostgreSQL (AWS Singapore, NO 30-day expiry)
+#
+# NOTE: Render Free sleeps after 15 minutes of inactivity (~50-60s wake).
+# Do NOT provision paid plans here without explicit approval.
+# ==========================================================
+
+services:
+  - type: web
+    name: card-arena-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: AUTH_ENABLED
+        value: "false"
+      - key: DATABASE_URL
+        sync: false # e.g. jdbc:postgresql://<neon-host>/neondb?sslmode=require
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        sync: false # e.g. https://your-app.vercel.app
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: None
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: DB_POOL_MIN
+        value: "1"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xmx280m -Xms128m -XX:+UseSerialGC -Djava.security.egd=file:/dev/./urandom"

@@ -1,0 +1,46 @@
+name: CD — Deploy & Verify Health
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options: [staging, production]
+
+jobs:
+  verify-deployment:
+    name: Verify Deployed Services
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Trigger Render Deploy Hook (if configured)
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK" ]; then
+            curl -fsSL -X POST "$RENDER_DEPLOY_HOOK"
+            echo "Triggered Render backend deployment."
+          else
+            echo "RENDER_DEPLOY_HOOK_URL secret not set; skipping automatic trigger."
+          fi
+
+      - name: Verify Backend Actuator Health
+        env:
+          API_URL: ${{ vars.BACKEND_PUBLIC_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "BACKEND_PUBLIC_URL variable not set; configure it in GitHub Environment settings."
+            exit 0
+          fi
+          for i in $(seq 1 18); do
+            if curl -fsSL "${API_URL}/actuator/health" | grep -q '"status":"UP"'; then
+              echo "Backend health check PASSED!"
+              exit 0
+            fi
+            echo "Waiting for backend (attempt $i/18 — Render Free cold start may take ~60s)..."
+            sleep 10
+          done
+          echo "Backend health check FAILED."
+          exit 1
