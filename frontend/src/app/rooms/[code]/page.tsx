@@ -12,11 +12,14 @@ import {
   Crown,
   Flame,
   History,
+  Maximize2,
   MessageCircle,
   MicOff,
+  Minimize2,
   Pencil,
   Play,
   RotateCcw,
+  RotateCw,
   ScrollText,
   Trash2,
   UserPlus,
@@ -59,6 +62,7 @@ import {
   playWinFanfare,
 } from "@/lib/sound";
 import { useVoiceChat } from "@/lib/useVoiceChat";
+import { useFullscreen } from "@/lib/useFullscreen";
 import type {
   ChatMessage,
   GameActionRequest,
@@ -313,6 +317,8 @@ function RoomPageContent() {
       setToast((curr) => (curr === msg ? null : curr));
     }, 3400);
   }, []);
+
+  const fullscreen = useFullscreen(showToast);
 
   const sendVoiceSignal = useCallback(
     (signal: Omit<VoiceSignal, "fromUsername">) => {
@@ -733,6 +739,21 @@ function RoomPageContent() {
               onLeave={voice.leaveVoice}
               onUnlockAudio={voice.unlockRemoteAudio}
             />
+            <button
+              type="button"
+              onClick={fullscreen.toggleFullscreen}
+              title={fullscreen.isFullscreen ? "Exit Full Screen" : "Play Full Screen"}
+              className="flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-200"
+            >
+              {fullscreen.isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5 text-amber-300" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5 text-emerald-300" />
+              )}
+              <span className="hidden sm:inline">
+                {fullscreen.isFullscreen ? "Exit" : "Full Screen"}
+              </span>
+            </button>
             <ConnectionBadge status={connStatus} />
           </div>
         </div>
@@ -961,10 +982,16 @@ function RoomPageContent() {
     : null;
 
   return (
-    <main className="mx-auto flex h-[100dvh] max-w-6xl flex-col gap-1 overflow-hidden px-1.5 py-1.5 sm:h-auto sm:min-h-[calc(100vh-3.5rem)] sm:gap-2.5 sm:overflow-visible sm:px-4 sm:py-3">
-      {/* Compact Top HUD (Single row on mobile!) */}
-      <div className="flex shrink-0 items-center justify-between gap-1 rounded-xl border border-emerald-700/60 bg-slate-950/90 px-2 py-1 text-[11px] backdrop-blur sm:flex-wrap sm:gap-2 sm:rounded-2xl sm:px-3 sm:py-2 sm:text-xs">
-        <div className="flex min-w-0 items-center gap-1.5">
+    <main
+      className={`land-shell mx-auto flex h-[100dvh] max-w-6xl flex-col gap-1 overflow-hidden px-1.5 py-1.5 sm:px-4 sm:py-3 ${
+        fullscreen.isFullscreen
+          ? "fixed inset-0 z-40 w-screen max-w-none bg-[radial-gradient(circle_at_top,#064e3b_0%,#022c22_40%,#090d16_100%)] sm:h-[100dvh] sm:overflow-hidden sm:gap-2"
+          : "sm:h-auto sm:min-h-[calc(100vh-3.5rem)] sm:gap-2.5 sm:overflow-visible"
+      }`}
+    >
+      {/* Compact Top HUD (Single ultra-slim row on mobile portrait AND landscape!) */}
+      <div className="land-hud flex shrink-0 items-center justify-between gap-1 rounded-xl border border-emerald-700/60 bg-slate-950/90 px-2 py-1 text-[11px] backdrop-blur sm:flex-wrap sm:gap-2 sm:rounded-2xl sm:px-3 sm:py-2 sm:text-xs">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
           <Link
             href="/lobby"
             className="shrink-0 rounded-lg border border-slate-700 bg-slate-900 p-1 text-slate-300 hover:text-white sm:p-1.5"
@@ -972,15 +999,15 @@ function RoomPageContent() {
           >
             <ArrowLeft className="h-3.5 w-3.5" />
           </Link>
-          <span className="hidden font-mono font-bold text-amber-300 sm:inline">
+          <span className="hidden font-mono font-bold text-amber-300 sm:inline land-hide">
             #{room.code}
           </span>
           <span className="shrink-0 rounded-md bg-emerald-900/90 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-100 sm:px-2.5 sm:py-1 sm:text-xs">
             T{game.trickNumber}/{totalTricks}
           </span>
-          {/* Mobile inline Hukum pill so user saves a full row of vertical space */}
+          {/* Mobile Portrait & Landscape inline Hukum pill */}
           <span
-            className={`inline-flex shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-black sm:hidden ${
+            className={`inline-flex shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-black sm:hidden land-only ${
               compactTrumpMeta
                 ? compactTrumpMeta.badge
                 : "border-dashed border-amber-300/45 bg-slate-900 text-amber-200"
@@ -997,22 +1024,40 @@ function RoomPageContent() {
               <span>?</span>
             )}
           </span>
-          <span className="hidden rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-200 sm:inline">
+          {/* Landscape-only compact inline Score pill so the stacked scoreboard can hide completely */}
+          {game.gameType === "MINDI" && teamMode ? (
+            <span className="land-only shrink-0 items-center gap-1 rounded-md border border-emerald-500/40 bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-black">
+              <span className="text-emerald-300">
+                US {game.teamMindis[myTeamIndex]}M/{game.teamTricks[myTeamIndex]}S
+              </span>
+              <span className="text-slate-600">|</span>
+              <span className="text-rose-300">
+                OP {game.teamMindis[1 - myTeamIndex]}M/{game.teamTricks[1 - myTeamIndex]}S
+              </span>
+            </span>
+          ) : game.blackThree ? (
+            <span className="land-only shrink-0 items-center gap-1 rounded-md border border-amber-500/40 bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-black text-amber-200">
+              {game.blackThree.teamsCombined
+                ? `BID ${game.blackThree.bidderTeamPoints}/${game.blackThree.currentHighestBid || "—"} | DEF ${game.blackThree.defenderTeamPoints}`
+                : `SOLO · Bid ${game.blackThree.currentHighestBid || "—"}`}
+            </span>
+          ) : null}
+          <span className="land-hide hidden rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-200 sm:inline">
             {playerCount}P
           </span>
           {leadMeta && (
             <span
               className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold sm:px-2 sm:py-1 sm:text-xs ${leadMeta.badge}`}
             >
-              <span className="hidden sm:inline">Lead </span>
+              <span className="hidden sm:inline land-hide">Lead </span>
               {leadMeta.symbol}
-              <span className="hidden sm:inline"> {leadMeta.name}</span>
+              <span className="hidden sm:inline land-hide"> {leadMeta.name}</span>
             </span>
           )}
           {game.removedCardsCount > 0 && (
             <span
               title={`Removed: ${game.removedCardsSummary}`}
-              className="hidden rounded-lg border border-amber-500/35 bg-amber-950/50 px-2 py-1 text-[10px] font-semibold text-amber-200 lg:inline"
+              className="land-hide hidden rounded-lg border border-amber-500/35 bg-amber-950/50 px-2 py-1 text-[10px] font-semibold text-amber-200 lg:inline"
             >
               −{game.removedCardsCount} small ({game.gameType === "BLACK_THREE" ? "3♠ kept" : "10s kept"})
             </span>
@@ -1033,6 +1078,30 @@ function RoomPageContent() {
           />
           <button
             type="button"
+            onClick={fullscreen.toggleOrientation}
+            title={fullscreen.isLandscape ? "Switch to Portrait" : "Rotate to Landscape"}
+            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1 text-sky-300 hover:border-sky-400 hover:text-white lg:hidden"
+          >
+            <RotateCw className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={fullscreen.toggleFullscreen}
+            title={fullscreen.isFullscreen ? "Exit Full Screen" : "Play Full Screen"}
+            className={`cursor-pointer rounded-lg border p-1 transition sm:p-1.5 ${
+              fullscreen.isFullscreen
+                ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                : "border-slate-700 bg-slate-900 text-emerald-300 hover:border-emerald-400 hover:text-white"
+            }`}
+          >
+            {fullscreen.isFullscreen ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
+          </button>
+          <button
+            type="button"
             onClick={() =>
               setChatOpen((o) => {
                 if (!o) setUnreadChat(0);
@@ -1040,7 +1109,7 @@ function RoomPageContent() {
               })
             }
             title="Table Chat"
-            className="relative cursor-pointer rounded-lg border border-emerald-600/50 bg-slate-900 p-1 text-amber-300 hover:text-white sm:hidden"
+            className="relative cursor-pointer rounded-lg border border-emerald-600/50 bg-slate-900 p-1 text-amber-300 hover:text-white sm:hidden land-only"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {unreadChat > 0 && (
@@ -1061,7 +1130,7 @@ function RoomPageContent() {
             type="button"
             onClick={() => setShowLog((v) => !v)}
             title="Match Log"
-            className="hidden cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white sm:inline-flex"
+            className="land-hide hidden cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white sm:inline-flex"
           >
             <ScrollText className="h-3.5 w-3.5" />
           </button>
@@ -1069,7 +1138,7 @@ function RoomPageContent() {
             type="button"
             onClick={() => setMuted((m) => !m)}
             title={muted ? "Unmute SFX" : "Mute SFX"}
-            className="hidden cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white sm:inline-flex"
+            className="land-hide hidden cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white sm:inline-flex"
           >
             {muted ? (
               <VolumeX className="h-3.5 w-3.5 text-rose-300" />
@@ -1081,8 +1150,8 @@ function RoomPageContent() {
         </div>
       </div>
 
-      {/* Prominent Hukum (Desktop) + Scoreboard Row (Ultra-compact on mobile!) */}
-      <div className="flex shrink-0 flex-col gap-1 sm:gap-2">
+      {/* Prominent Hukum (Desktop) + Scoreboard Row (Hidden in short phone landscape; shown inline above!) */}
+      <div className="land-hide flex shrink-0 flex-col gap-1 sm:gap-2">
         <div className="hidden flex-wrap items-center justify-between gap-2 sm:flex">
           <HukumBanner
             trumpSuit={game.trumpSuit}
@@ -1139,7 +1208,7 @@ function RoomPageContent() {
       </div>
 
       {/* Main Felt Arena — fills remaining exact mobile viewport height with zero scroll! */}
-      <div className="felt-table relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-2xl p-2 sm:rounded-[2.5rem] sm:overflow-visible sm:p-5">
+      <div className="felt-table land-felt relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-2xl p-2 sm:rounded-[2.5rem] sm:overflow-visible sm:p-5">
         {/* Start-of-Game Card Giving Animation Overlay */}
         {dealing && (
           <DealingAnimationOverlay
@@ -1150,8 +1219,8 @@ function RoomPageContent() {
           />
         )}
 
-        {/* Opponent Seats Ring (Compact horizontal wrap for 4–8 players on mobile!) */}
-        <div className="flex shrink-0 flex-wrap items-start justify-center gap-1 sm:gap-2.5">
+        {/* Opponent Seats Ring (Compact horizontal wrap in portrait, single row in landscape!) */}
+        <div className="land-opponents flex shrink-0 flex-wrap items-start justify-center gap-1 sm:gap-2.5">
           {opponentSeats.map((sIdx) => {
             const seat = seatsByIndex.get(sIdx);
             const isPartner = teamMode && sIdx % 2 === myTeamIndex;
@@ -1196,7 +1265,7 @@ function RoomPageContent() {
         <div
           onClick={displayingCompletedTrick ? dismissTrickReveal : undefined}
           title={displayingCompletedTrick ? "Tap to continue immediately" : undefined}
-          className={`relative mx-auto my-1 flex min-h-0 w-full max-w-3xl flex-1 flex-col items-center justify-center rounded-2xl border-2 px-2 py-2 transition sm:my-3 sm:min-h-[190px] sm:flex-none sm:rounded-3xl sm:px-5 sm:py-3 ${
+          className={`land-trick-tray relative mx-auto my-1 flex min-h-0 w-full max-w-3xl flex-1 flex-col items-center justify-center rounded-2xl border-2 px-2 py-2 transition sm:my-3 sm:min-h-[190px] sm:flex-none sm:rounded-3xl sm:px-5 sm:py-3 ${
             displayingCompletedTrick
               ? "cursor-pointer border-amber-400 bg-slate-950/65 shadow-[0_0_32px_rgba(251,191,36,0.3)]"
               : liveTrickMindis.length > 0
@@ -1257,7 +1326,7 @@ function RoomPageContent() {
                         isTrump={isTrumpCard}
                         highlight={isWinCard}
                         dimmed={dimLoser}
-                        className="animate-card-in"
+                        className="land-trick-card animate-card-in"
                       />
                       {isWinCard && (
                         <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-black leading-none text-slate-950 shadow-lg">
@@ -1320,7 +1389,7 @@ function RoomPageContent() {
         </div>
 
         {/* Live 15-Second Turn Countdown + Phase Prompt */}
-        <div className="my-1 shrink-0 sm:mb-2">
+        <div className="land-timer my-1 shrink-0 sm:mb-2">
           {secondsLeft !== null && !displayingCompletedTrick && !dealing ? (
             <TurnTimerBar
               secondsLeft={secondsLeft}
@@ -1584,7 +1653,7 @@ function RoomPageContent() {
 
         {/* South Player Hand (Auto-Sorted, Staggered Deal Animation, Trump & Mindi Highlighted!) */}
         <div className="shrink-0 space-y-1">
-          <div className="hand-scroll flex items-end justify-start overflow-x-auto px-1 pt-2.5 pb-1 sm:justify-center sm:px-2 sm:pt-4 sm:pb-2">
+          <div className="hand-scroll land-hand-wrap flex items-end justify-start overflow-x-auto px-1 pt-2.5 pb-1 sm:justify-center sm:px-2 sm:pt-4 sm:pb-2">
             <div
               className={`flex items-end ${
                 game.yourHand.length > 13
@@ -1622,7 +1691,7 @@ function RoomPageContent() {
                     onClick={() =>
                       sendAction({ type: "PLAY_CARD", cardCode: code })
                     }
-                    className={`hover:z-30 ${dealSeq > 0 && dealing ? "animate-hand-deal" : ""}`}
+                    className={`land-hand-card hover:z-30 ${dealSeq > 0 && dealing ? "animate-hand-deal" : ""}`}
                     style={
                       dealing
                         ? { animationDelay: `${Math.min(idx * 55, 780)}ms` }
@@ -1635,7 +1704,7 @@ function RoomPageContent() {
           </div>
 
           {/* High-Visibility Self Score Bar (tap name to rename anytime!) */}
-          <div className="flex items-center justify-between gap-1.5 rounded-xl border border-emerald-500/35 bg-slate-950/80 px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs">
+          <div className="land-self-bar flex items-center justify-between gap-1.5 rounded-xl border border-emerald-500/35 bg-slate-950/80 px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs">
             <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <span
                 className={
@@ -1904,7 +1973,7 @@ function OpponentBadge({
 }) {
   return (
     <div
-      className={`flex min-w-[96px] max-w-[148px] flex-col gap-0.5 rounded-xl border-2 px-1.5 py-1 backdrop-blur transition sm:min-w-[128px] sm:max-w-[180px] sm:gap-1 sm:rounded-2xl sm:px-2.5 sm:py-1.5 ${
+      className={`land-opp-badge flex min-w-[96px] max-w-[148px] flex-col gap-0.5 rounded-xl border-2 px-1.5 py-1 backdrop-blur transition sm:min-w-[128px] sm:max-w-[180px] sm:gap-1 sm:rounded-2xl sm:px-2.5 sm:py-1.5 ${
         isTurn
           ? "border-amber-400 bg-amber-400/20 animate-turn-pulse"
           : isSpeaking

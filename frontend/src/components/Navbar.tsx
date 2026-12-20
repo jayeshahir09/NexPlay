@@ -22,7 +22,7 @@ export function Navbar() {
   return (
     <header
       className={`sticky top-0 z-40 border-b border-emerald-800/50 bg-slate-950/75 backdrop-blur-md ${
-        isGameRoom ? "hidden sm:block" : ""
+        isGameRoom ? "hidden sm:block land-header-hide" : ""
       }`}
     >
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
