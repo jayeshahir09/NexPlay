@@ -8,7 +8,9 @@ spring:
       minimum-idle: ${DB_POOL_MIN:1}
       connection-timeout: 20000
       idle-timeout: 120000
+      keepalive-time: 60000
       max-lifetime: 300000
+      connection-test-query: SELECT 1
   jpa:
     hibernate:
       ddl-auto: validate
