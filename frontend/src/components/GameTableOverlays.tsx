@@ -42,22 +42,22 @@ export function VoiceControls({
   const active = micEnabled || speakerEnabled;
 
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-emerald-500/45 bg-slate-950/85 p-1">
+    <div className="flex items-center gap-0.5 rounded-xl border border-emerald-500/45 bg-slate-950/85 p-0.5 sm:gap-1 sm:p-1">
       {/* Microphone toggle — records & sends voice when enabled */}
       <button
         type="button"
         onClick={onToggleMic}
         title={micEnabled ? "Microphone ON (recording) — Click to mute" : "Turn Microphone ON to speak"}
-        className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+        className={`touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center gap-1 rounded-lg text-[11px] font-bold transition sm:h-auto sm:w-auto sm:px-2.5 sm:py-1 land-icon-btn ${
           micEnabled
             ? "bg-emerald-500 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.55)] hover:bg-emerald-400"
             : "bg-slate-800 text-slate-200 hover:bg-slate-700"
         }`}
       >
         {micEnabled ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5 text-rose-400" />}
-        <span className="hidden sm:inline">{micEnabled ? "Mic ON" : "Mic"}</span>
+        <span className="land-hide hidden sm:inline">{micEnabled ? "Mic ON" : "Mic"}</span>
         {micEnabled && (
-          <span className="flex h-3 w-5 items-end gap-[2px]" aria-hidden>
+          <span className="land-hide hidden h-3 w-5 items-end gap-[2px] sm:flex" aria-hidden>
             {[0.3, 0.65, 1].map((threshold, idx) => (
               <span
                 key={idx}
@@ -82,7 +82,7 @@ export function VoiceControls({
             ? "Speaker ON (hearing players) — Click to mute"
             : "Open Speaker to hear players"
         }
-        className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+        className={`touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center gap-1 rounded-lg text-[11px] font-bold transition sm:h-auto sm:w-auto sm:px-2.5 sm:py-1 land-icon-btn ${
           audioBlocked
             ? "bg-amber-400 text-slate-950 animate-pulse"
             : speakerEnabled
@@ -95,7 +95,7 @@ export function VoiceControls({
         ) : (
           <HeadphoneOff className="h-3.5 w-3.5 text-amber-300" />
         )}
-        <span className="hidden sm:inline">
+        <span className="land-hide hidden sm:inline">
           {audioBlocked ? "Tap Audio" : speakerEnabled ? "Spk ON" : "Speaker"}
         </span>
       </button>
@@ -103,7 +103,7 @@ export function VoiceControls({
       {active && (
         <>
           <span
-            className="hidden items-center gap-1 px-1 text-[10px] font-semibold text-emerald-300 md:inline-flex"
+            className="land-hide hidden items-center gap-1 px-1 text-[10px] font-semibold text-emerald-300 md:inline-flex"
             title={`${peerCount + 1} player(s) in voice`}
           >
             <Volume2 className="h-3 w-3" />
@@ -113,7 +113,7 @@ export function VoiceControls({
             type="button"
             onClick={onLeave}
             title="Disconnect voice"
-            className="cursor-pointer rounded-lg p-1 text-rose-300 hover:bg-rose-950/80"
+            className="land-hide hidden cursor-pointer rounded-lg p-1 text-rose-300 hover:bg-rose-950/80 sm:inline-flex"
           >
             <PhoneOff className="h-3.5 w-3.5" />
           </button>
@@ -359,9 +359,9 @@ export function MindiScoreboard({
 
   return (
     <div className="rounded-xl border-2 border-emerald-500/50 bg-slate-950/90 p-1.5 shadow-xl backdrop-blur sm:rounded-2xl sm:p-3">
-      {/* Ultra-compact 1-row mobile scoreboard (zero vertical scroll!) */}
-      <div className="flex items-center justify-between gap-1.5 text-[10px] font-black md:hidden">
-        <div className="flex items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-950/70 px-1.5 py-1">
+      {/* Ultra-compact 1-row mobile scoreboard (zero vertical scroll, safe horizontal overflow!) */}
+      <div className="flex items-center justify-between gap-1 overflow-x-auto text-[10px] font-black md:hidden">
+        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-950/70 px-1.5 py-0.5">
           <span className="text-emerald-300">US</span>
           <span className="text-white">{teamMindis[ourTeamIndex]}M</span>
           <span className="text-amber-200">{teamTricks[ourTeamIndex]}S</span>
@@ -369,7 +369,7 @@ export function MindiScoreboard({
             <MindiChip key={`m-o-${mc}-${idx}`} code={mc} variant="captured" size="xs" />
           ))}
         </div>
-        <div className="flex items-center gap-0.5 text-slate-400">
+        <div className="flex shrink-0 items-center gap-0.5 text-slate-400">
           <span>L:</span>
           {remainingPool.length === 0 ? (
             <span className="text-amber-300">0</span>
@@ -379,7 +379,7 @@ export function MindiScoreboard({
             ))
           )}
         </div>
-        <div className="flex items-center gap-1 rounded-lg border border-rose-500/50 bg-rose-950/60 px-1.5 py-1">
+        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-rose-500/50 bg-rose-950/60 px-1.5 py-0.5">
           {opps.map((mc, idx) => (
             <MindiChip key={`m-p-${mc}-${idx}`} code={mc} variant="opponent" size="xs" />
           ))}
@@ -539,11 +539,11 @@ export function BlackThreeScoreboard({
   return (
     <div className="rounded-xl border-2 border-amber-500/50 bg-slate-950/90 p-1.5 shadow-xl backdrop-blur sm:rounded-2xl sm:p-3">
       {/* Compact 1-row mobile view */}
-      <div className="flex items-center justify-between gap-2 text-[11px] font-black md:hidden">
-        <span className="rounded-lg border border-amber-400/60 bg-amber-950/60 px-2 py-1 text-amber-200">
+      <div className="flex items-center justify-between gap-1.5 overflow-x-auto text-[10px] font-black md:hidden">
+        <span className="shrink-0 rounded-lg border border-amber-400/60 bg-amber-950/60 px-2 py-0.5 text-amber-200">
           BID {meta.bidderTeamPoints}/{bid || "—"}
         </span>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {partnerCodes.map((pc, idx) => {
             const p = parseCardCode(pc);
             return (
@@ -559,7 +559,7 @@ export function BlackThreeScoreboard({
           })}
           <span className="text-[9px] text-emerald-300">{remainingPts}L</span>
         </div>
-        <span className="rounded-lg border border-sky-400/60 bg-sky-950/60 px-2 py-1 text-sky-200">
+        <span className="shrink-0 rounded-lg border border-sky-400/60 bg-sky-950/60 px-2 py-0.5 text-sky-200">
           DEF {meta.defenderTeamPoints}
         </span>
       </div>

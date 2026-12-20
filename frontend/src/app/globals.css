@@ -166,6 +166,12 @@ body {
   border-radius: 9999px;
 }
 
+/* Global tactile mobile ergonomics */
+html, body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
 /* ==========================================================================
    Mobile Landscape Optimization (e.g. 667x360 to 932x430 rotated phones)
    Keeps EVERY card, opponent, timer, Hukum, and score visible with ZERO scroll!
@@ -174,7 +180,22 @@ body {
   display: none;
 }
 
+/* Shown on portrait mobile (<640px) AND rotated landscape phones (height <= 540px), hidden on normal desktop */
+.mobile-or-land {
+  display: inline-flex;
+}
+
+@media (min-width: 640px) {
+  .mobile-or-land {
+    display: none;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 540px) {
+  .mobile-or-land {
+    display: inline-flex !important;
+  }
+
   .land-header-hide {
     display: none !important;
   }
@@ -190,19 +211,19 @@ body {
   .land-shell {
     height: 100dvh !important;
     max-width: 100% !important;
-    padding: 4px 8px !important;
-    gap: 4px !important;
+    padding: 3px max(8px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) !important;
+    gap: 3px !important;
     overflow: hidden !important;
   }
 
   .land-hud {
-    padding: 3px 8px !important;
+    padding: 2px 8px !important;
     border-radius: 10px !important;
     flex-wrap: nowrap !important;
   }
 
   .land-felt {
-    padding: 6px 10px !important;
+    padding: 5px 10px !important;
     border-radius: 16px !important;
     overflow: hidden !important;
     box-shadow:
@@ -213,45 +234,60 @@ body {
   }
 
   .land-opponents {
-    gap: 4px !important;
+    gap: 5px !important;
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
     justify-content: center !important;
   }
 
   .land-opp-badge {
-    min-width: 84px !important;
-    max-width: 132px !important;
+    min-width: 88px !important;
+    max-width: 152px !important;
     padding: 2px 6px !important;
     border-radius: 10px !important;
     flex-direction: row !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
     gap: 4px !important;
   }
 
   .land-trick-tray {
     min-height: 0 !important;
-    padding: 4px 10px !important;
+    padding: 4px 12px !important;
     margin-top: 2px !important;
     margin-bottom: 2px !important;
     border-radius: 14px !important;
   }
 
   .land-trick-card {
-    height: 52px !important;
+    height: 54px !important;
     width: 38px !important;
     font-size: 10px !important;
-    padding: 3px !important;
+    padding: 2px !important;
   }
 
   .land-hand-wrap {
     padding-top: 4px !important;
     padding-bottom: 2px !important;
+    justify-content: center !important;
+  }
+
+  .land-icon-btn {
+    height: 28px !important;
+    width: 28px !important;
+    padding: 0 !important;
+  }
+
+  .land-hand-grid {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    gap: 2px !important;
   }
 
   .land-hand-card {
     height: 66px !important;
-    width: 48px !important;
+    width: 47px !important;
     font-size: 11px !important;
     padding: 3px !important;
   }
@@ -264,5 +300,21 @@ body {
   .land-timer {
     margin-top: 1px !important;
     margin-bottom: 1px !important;
+  }
+}
+
+/* Extra-narrow phone landscape (e.g. iPhone SE 667x375): overlap 13 cards slightly to guarantee zero horizontal scroll */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 720px) {
+  .land-hand-grid {
+    gap: 0 !important;
+  }
+
+  .land-hand-grid > :not(:first-child) {
+    margin-left: -4px !important;
+  }
+
+  .land-hand-card {
+    height: 62px !important;
+    width: 44px !important;
   }
 }

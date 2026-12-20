@@ -50,7 +50,7 @@ export function RoomChatPanel({
           onClick={onToggle}
           title="Open room chat"
           className={`fixed right-4 bottom-4 z-40 cursor-pointer items-center gap-2 rounded-full border border-emerald-400/60 bg-emerald-950/95 px-4 py-2.5 text-xs font-semibold text-emerald-100 shadow-2xl backdrop-blur transition hover:bg-emerald-900 ${
-            hideFabOnMobile ? "hidden sm:flex" : "flex"
+            hideFabOnMobile ? "land-hide hidden sm:flex" : "flex"
           }`}
         >
           <MessageCircle className="h-4 w-4 text-amber-300" />
@@ -65,7 +65,7 @@ export function RoomChatPanel({
 
       {/* Slide-up / Docked Chat Drawer */}
       {open && (
-        <aside className="fixed right-3 bottom-3 z-50 flex h-[380px] w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-emerald-600/60 bg-slate-950/95 shadow-2xl backdrop-blur-md">
+        <aside className="fixed right-2 bottom-2 z-50 flex h-[min(380px,calc(100dvh-1rem))] w-[calc(100vw-1rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-emerald-600/60 bg-slate-950/95 shadow-2xl backdrop-blur-md sm:right-3 sm:bottom-3">
           <div className="flex items-center justify-between border-b border-slate-800 bg-emerald-950/70 px-3.5 py-2.5">
             <div className="flex items-center gap-2">
               <MessageCircle className="h-4 w-4 text-amber-300" />

@@ -16,6 +16,7 @@ import {
   MessageCircle,
   MicOff,
   Minimize2,
+  MoreVertical,
   Pencil,
   Play,
   RotateCcw,
@@ -120,6 +121,7 @@ function RoomPageContent() {
   const [muted, setMuted] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [showLastTrick, setShowLastTrick] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatOpen, setChatOpen] = useState(false);
@@ -158,6 +160,7 @@ function RoomPageContent() {
   const lastTrickSigRef = useRef("");
   const lastDealKeyRef = useRef("");
   const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPlayAtRef = useRef(0);
   const dealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hukumTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -558,7 +561,12 @@ function RoomPageContent() {
 
   const sendAction = useCallback(
     async (action: GameActionRequest) => {
-      if (action.type === "PLAY_CARD") playCardSnap(muted);
+      if (action.type === "PLAY_CARD") {
+        const now = Date.now();
+        if (now - lastPlayAtRef.current < 350) return;
+        lastPlayAtRef.current = now;
+        playCardSnap(muted);
+      }
 
       const client = stompRef.current;
       if (client && client.connected) {
@@ -718,16 +726,16 @@ function RoomPageContent() {
   if (room.status === "WAITING" || !game) {
     const isTeamMindi = room.gameType === "MINDI" && maxPlayers % 2 === 0;
     return (
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <main className="mx-auto max-w-5xl space-y-3 px-2.5 py-3 sm:space-y-6 sm:px-4 sm:py-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <Link
             href="/lobby"
-            className="flex items-center gap-1.5 text-sm text-slate-300 hover:text-white"
+            className="flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white sm:gap-1.5 sm:text-sm"
           >
             <ArrowLeft className="h-4 w-4" />
             Lobby
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <VoiceControls
               micEnabled={voice.micEnabled}
               speakerEnabled={voice.speakerEnabled}
@@ -741,9 +749,17 @@ function RoomPageContent() {
             />
             <button
               type="button"
+              onClick={fullscreen.toggleOrientation}
+              title={fullscreen.isLandscape ? "Switch to Portrait" : "Rotate Landscape"}
+              className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-sky-300 hover:border-sky-400 sm:hidden"
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
               onClick={fullscreen.toggleFullscreen}
               title={fullscreen.isFullscreen ? "Exit Full Screen" : "Play Full Screen"}
-              className="flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-200"
+              className="touch-manipulation flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 text-[11px] font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-200 sm:h-auto sm:py-1"
             >
               {fullscreen.isFullscreen ? (
                 <Minimize2 className="h-3.5 w-3.5 text-amber-300" />
@@ -754,24 +770,26 @@ function RoomPageContent() {
                 {fullscreen.isFullscreen ? "Exit" : "Full Screen"}
               </span>
             </button>
-            <ConnectionBadge status={connStatus} />
+            <span className="hidden sm:inline-flex">
+              <ConnectionBadge status={connStatus} />
+            </span>
           </div>
         </div>
 
-        <div className="felt-table rounded-3xl p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-400/20 pb-5">
+        <div className="felt-table rounded-2xl p-3.5 sm:rounded-3xl sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-400/20 pb-3.5 sm:gap-4 sm:pb-5">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-200/80">
-                {formatGameType(room.gameType)} · {formatVariant(room.variant)} · {maxPlayers} Players
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-200/80 sm:text-xs">
+                {formatGameType(room.gameType)} · {formatVariant(room.variant)} · {maxPlayers}P
               </p>
-              <div className="mt-1 flex items-center gap-3">
-                <h1 className="font-mono text-3xl font-extrabold tracking-widest text-amber-300">
+              <div className="mt-1 flex items-center gap-2 sm:gap-3">
+                <h1 className="font-mono text-2xl font-extrabold tracking-widest text-amber-300 sm:text-3xl">
                   {room.code}
                 </h1>
                 <button
                   type="button"
                   onClick={handleCopyInvite}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300/40 bg-slate-950/50 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-slate-900"
+                  className="touch-manipulation flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300/40 bg-slate-950/50 px-2.5 py-1.5 text-xs font-medium text-amber-200 hover:bg-slate-900 sm:px-3"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5 text-emerald-300" />
@@ -782,15 +800,15 @@ function RoomPageContent() {
                 </button>
               </div>
             </div>
-            <div className="rounded-xl bg-slate-950/60 px-4 py-2 text-right">
-              <p className="text-xl font-black text-white">
+            <div className="rounded-xl bg-slate-950/60 px-3 py-1.5 text-right sm:px-4 sm:py-2">
+              <p className="text-lg font-black text-white sm:text-xl">
                 {room.seats.length} / {maxPlayers}
               </p>
-              <p className="text-[11px] text-emerald-200/75">Seats Filled</p>
+              <p className="text-[10px] text-emerald-200/75 sm:text-[11px]">Seats</p>
             </div>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-3 lg:grid-cols-4">
             {Array.from({ length: maxPlayers }, (_, idx) => {
               const s = seatsByIndex.get(idx);
               const teamLabel = isTeamMindi
@@ -803,41 +821,41 @@ function RoomPageContent() {
               return (
                 <div
                   key={idx}
-                  className={`flex items-center justify-between rounded-2xl border p-3.5 ${
+                  className={`flex items-center justify-between rounded-xl border p-2 sm:rounded-2xl sm:p-3.5 ${
                     s
                       ? "border-emerald-300/35 bg-slate-950/65"
                       : "border-dashed border-emerald-200/25 bg-slate-950/25"
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                     {s ? (
                       <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-slate-950 shadow"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-slate-950 shadow sm:h-10 sm:w-10 sm:text-sm"
                         style={{ backgroundColor: s.avatarColor }}
                       >
                         {s.bot ? (
-                          <Bot className="h-5 w-5" />
+                          <Bot className="h-4 w-4 sm:h-5 sm:w-5" />
                         ) : (
                           s.displayName.charAt(0).toUpperCase()
                         )}
                       </span>
                     ) : (
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-dashed border-emerald-300/40 text-xs text-emerald-200/60">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-emerald-300/40 text-[11px] text-emerald-200/60 sm:h-10 sm:w-10 sm:text-xs">
                         {idx + 1}
                       </span>
                     )}
                     <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-white">
+                      <p className="flex items-center gap-1 truncate text-xs font-semibold text-white sm:gap-1.5 sm:text-sm">
                         <span className="truncate">
                           {s ? s.displayName : "Waiting..."}
                         </span>
                         {s && s.userId === room.hostUserId && (
-                          <Crown className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                          <Crown className="h-3 w-3 shrink-0 text-amber-400 sm:h-3.5 sm:w-3.5" />
                         )}
                       </p>
-                      <p className="text-xs text-emerald-200/70">
+                      <p className="truncate text-[10px] text-emerald-200/70 sm:text-xs">
                         {teamLabel}
-                        {s ? (s.connected ? " · Online" : " · Reconnecting") : ""}
+                        {s ? (s.connected ? " · On" : " · Retry") : ""}
                       </p>
                     </div>
                   </div>
@@ -847,9 +865,9 @@ function RoomPageContent() {
                       disabled={busy}
                       onClick={() => roomControl(`/bots/${idx}`, "DELETE")}
                       title="Remove bot"
-                      className="cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-rose-950/60 hover:text-rose-300"
+                      className="touch-manipulation shrink-0 cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-rose-950/60 hover:text-rose-300 sm:p-2"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </button>
                   )}
                 </div>
@@ -857,7 +875,7 @@ function RoomPageContent() {
             })}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 sm:mt-6 sm:gap-3">
             {isHost ? (
               <div className="flex flex-wrap gap-2">
                 {room.seats.length < maxPlayers && (
@@ -865,7 +883,7 @@ function RoomPageContent() {
                     type="button"
                     disabled={busy}
                     onClick={() => roomControl("/bots")}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-slate-950/60 px-4 py-2.5 text-sm font-semibold text-emerald-100 hover:bg-slate-900 disabled:opacity-50"
+                    className="touch-manipulation flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-slate-950/60 px-3 py-2 text-xs font-semibold text-emerald-100 hover:bg-slate-900 disabled:opacity-50 sm:px-4 sm:py-2.5 sm:text-sm"
                   >
                     <UserPlus className="h-4 w-4" />
                     Add Bot
@@ -875,15 +893,15 @@ function RoomPageContent() {
                   type="button"
                   disabled={busy || room.seats.length < maxPlayers}
                   onClick={() => roomControl("/start")}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-bold text-slate-950 shadow-lg hover:bg-amber-300 disabled:opacity-50"
+                  className="touch-manipulation flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg hover:bg-amber-300 disabled:opacity-50 sm:px-6 sm:py-2.5 sm:text-sm"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  Start {maxPlayers}-Player Match
+                  Start {maxPlayers}P Match
                 </button>
               </div>
             ) : (
-              <p className="text-sm text-emerald-100/80">
-                Waiting for the host to fill seats ({room.seats.length}/{maxPlayers}) and start...
+              <p className="text-xs text-emerald-100/80 sm:text-sm">
+                Waiting for host ({room.seats.length}/{maxPlayers}) to start...
               </p>
             )}
 
@@ -893,9 +911,9 @@ function RoomPageContent() {
                 await roomControl("/leave");
                 router.push("/lobby");
               }}
-              className="cursor-pointer rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900/50"
+              className="touch-manipulation cursor-pointer rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900/50 sm:px-4"
             >
-              Leave Room
+              Leave
             </button>
           </div>
         </div>
@@ -983,7 +1001,7 @@ function RoomPageContent() {
 
   return (
     <main
-      className={`land-shell mx-auto flex h-[100dvh] max-w-6xl flex-col gap-1 overflow-hidden px-1.5 py-1.5 sm:px-4 sm:py-3 ${
+      className={`land-shell mx-auto flex h-[100dvh] max-w-6xl flex-col gap-1 overflow-hidden px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-3 ${
         fullscreen.isFullscreen
           ? "fixed inset-0 z-40 w-screen max-w-none bg-[radial-gradient(circle_at_top,#064e3b_0%,#022c22_40%,#090d16_100%)] sm:h-[100dvh] sm:overflow-hidden sm:gap-2"
           : "sm:h-auto sm:min-h-[calc(100vh-3.5rem)] sm:gap-2.5 sm:overflow-visible"
@@ -1007,7 +1025,7 @@ function RoomPageContent() {
           </span>
           {/* Mobile Portrait & Landscape inline Hukum pill */}
           <span
-            className={`inline-flex shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-black sm:hidden land-only ${
+            className={`mobile-or-land shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-black ${
               compactTrumpMeta
                 ? compactTrumpMeta.badge
                 : "border-dashed border-amber-300/45 bg-slate-900 text-amber-200"
@@ -1064,7 +1082,7 @@ function RoomPageContent() {
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="relative flex shrink-0 items-center gap-1">
           <VoiceControls
             micEnabled={voice.micEnabled}
             speakerEnabled={voice.speakerEnabled}
@@ -1078,17 +1096,29 @@ function RoomPageContent() {
           />
           <button
             type="button"
-            onClick={fullscreen.toggleOrientation}
-            title={fullscreen.isLandscape ? "Switch to Portrait" : "Rotate to Landscape"}
-            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1 text-sky-300 hover:border-sky-400 hover:text-white lg:hidden"
+            onClick={() =>
+              setChatOpen((o) => {
+                if (!o) setUnreadChat(0);
+                return !o;
+              })
+            }
+            title="Table Chat"
+            className="mobile-or-land touch-manipulation relative h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-emerald-600/50 bg-slate-900 text-amber-300 hover:text-white"
           >
-            <RotateCw className="h-3.5 w-3.5" />
+            <MessageCircle className="h-3.5 w-3.5" />
+            {unreadChat > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-amber-400 px-0.5 text-[8px] font-black text-slate-950">
+                {unreadChat > 9 ? "9+" : unreadChat}
+              </span>
+            )}
           </button>
+
+          {/* Desktop inline tools */}
           <button
             type="button"
             onClick={fullscreen.toggleFullscreen}
             title={fullscreen.isFullscreen ? "Exit Full Screen" : "Play Full Screen"}
-            className={`cursor-pointer rounded-lg border p-1 transition sm:p-1.5 ${
+            className={`land-hide hidden cursor-pointer rounded-lg border p-1.5 transition sm:inline-flex ${
               fullscreen.isFullscreen
                 ? "border-amber-400 bg-amber-400/20 text-amber-200"
                 : "border-slate-700 bg-slate-900 text-emerald-300 hover:border-emerald-400 hover:text-white"
@@ -1102,27 +1132,9 @@ function RoomPageContent() {
           </button>
           <button
             type="button"
-            onClick={() =>
-              setChatOpen((o) => {
-                if (!o) setUnreadChat(0);
-                return !o;
-              })
-            }
-            title="Table Chat"
-            className="relative cursor-pointer rounded-lg border border-emerald-600/50 bg-slate-900 p-1 text-amber-300 hover:text-white sm:hidden land-only"
-          >
-            <MessageCircle className="h-3.5 w-3.5" />
-            {unreadChat > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-amber-400 px-0.5 text-[8px] font-black text-slate-950">
-                {unreadChat > 9 ? "9+" : unreadChat}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
             onClick={() => setShowLastTrick((v) => !v)}
             title="Last Trick"
-            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1 text-slate-300 hover:text-white sm:p-1.5"
+            className="land-hide hidden cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:text-white sm:inline-flex"
           >
             <History className="h-3.5 w-3.5" />
           </button>
@@ -1146,7 +1158,125 @@ function RoomPageContent() {
               <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
             )}
           </button>
-          <ConnectionBadge status={connStatus} compact />
+
+          {/* Compact Mobile Overflow Menu (visible on portrait phones AND rotated landscape phones!) */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            title="More options"
+            aria-label="More options"
+            className="mobile-or-land touch-manipulation relative h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400"
+          >
+            <MoreVertical className="h-3.5 w-3.5" />
+            {connStatus !== "connected" && (
+              <span className="absolute top-0.5 right-0.5 h-2 w-2 rounded-full bg-amber-400" />
+            )}
+          </button>
+
+          {menuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setMenuOpen(false)}
+              />
+              <div className="absolute top-9 right-0 z-50 w-48 space-y-1 rounded-2xl border border-emerald-600/60 bg-slate-950/98 p-2 text-xs shadow-2xl backdrop-blur">
+                <button
+                  type="button"
+                  onClick={() => {
+                    fullscreen.toggleFullscreen();
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left font-semibold text-slate-100 hover:bg-slate-800"
+                >
+                  {fullscreen.isFullscreen ? (
+                    <Minimize2 className="h-4 w-4 text-amber-300" />
+                  ) : (
+                    <Maximize2 className="h-4 w-4 text-emerald-300" />
+                  )}
+                  {fullscreen.isFullscreen ? "Exit Full Screen" : "Full Screen"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    fullscreen.toggleOrientation();
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left font-semibold text-slate-100 hover:bg-slate-800"
+                >
+                  <RotateCw className="h-4 w-4 text-sky-300" />
+                  {fullscreen.isLandscape ? "Switch to Portrait" : "Rotate Landscape"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLastTrick((v) => !v);
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left font-semibold text-slate-100 hover:bg-slate-800"
+                >
+                  <History className="h-4 w-4 text-amber-300" />
+                  Last Trick
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLog((v) => !v);
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left font-semibold text-slate-100 hover:bg-slate-800"
+                >
+                  <ScrollText className="h-4 w-4 text-emerald-300" />
+                  Match Log
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMuted((m) => !m);
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left font-semibold text-slate-100 hover:bg-slate-800"
+                >
+                  {muted ? (
+                    <VolumeX className="h-4 w-4 text-rose-300" />
+                  ) : (
+                    <Volume2 className="h-4 w-4 text-emerald-300" />
+                  )}
+                  {muted ? "Unmute Sound" : "Mute Sound"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    openNameModal();
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left font-semibold text-slate-100 hover:bg-slate-800"
+                >
+                  <Pencil className="h-4 w-4 text-amber-300" />
+                  Change Name
+                </button>
+                {(voice.micEnabled || voice.speakerEnabled) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      voice.leaveVoice();
+                      setMenuOpen(false);
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left font-semibold text-rose-300 hover:bg-rose-950/60"
+                  >
+                    <WifiOff className="h-4 w-4" />
+                    Leave Voice
+                  </button>
+                )}
+                <div className="border-t border-slate-800 pt-1.5 text-center">
+                  <ConnectionBadge status={connStatus} />
+                </div>
+              </div>
+            </>
+          )}
+
+          <span className="land-hide hidden sm:inline-flex">
+            <ConnectionBadge status={connStatus} compact />
+          </span>
         </div>
       </div>
 
@@ -1219,8 +1349,14 @@ function RoomPageContent() {
           />
         )}
 
-        {/* Opponent Seats Ring (Compact horizontal wrap in portrait, single row in landscape!) */}
-        <div className="land-opponents flex shrink-0 flex-wrap items-start justify-center gap-1 sm:gap-2.5">
+        {/* Opponent Seats Ring (Balanced 3-col row for 4P mobile, single row in landscape!) */}
+        <div
+          className={`land-opponents shrink-0 ${
+            opponentSeats.length <= 3
+              ? "grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:items-start sm:justify-center sm:gap-2.5"
+              : "flex flex-wrap items-start justify-center gap-1 sm:gap-2.5"
+          }`}
+        >
           {opponentSeats.map((sIdx) => {
             const seat = seatsByIndex.get(sIdx);
             const isPartner = teamMode && sIdx % 2 === myTeamIndex;
@@ -1461,7 +1597,7 @@ function RoomPageContent() {
         )}
 
         {isYourTurn && game.phase === "BIDDING" && game.blackThree && (
-          <div className="mx-auto mb-1 flex w-full max-w-md shrink-0 flex-col items-center gap-2 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2.5 shadow-xl sm:mb-3 sm:gap-3 sm:p-4">
+          <div className="mx-auto mb-1 flex max-h-[44dvh] w-full max-w-md shrink-0 flex-col items-center gap-1.5 overflow-y-auto rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2 shadow-xl sm:mb-3 sm:max-h-none sm:gap-3 sm:overflow-visible sm:p-4">
             <div className="flex w-full items-center justify-between text-[11px] text-slate-300 sm:text-xs">
               <span>
                 High:{" "}
@@ -1492,6 +1628,36 @@ function RoomPageContent() {
                 {Math.max(game.blackThree.minNextBid, Math.min(maxBidVal, bidValue))}
               </span>
             </div>
+            {/* Quick-tap bid step chips for effortless mobile bidding */}
+            <div className="grid w-full grid-cols-4 gap-1.5">
+              {[
+                { label: "Min", val: game.blackThree.minNextBid },
+                {
+                  label: "+10",
+                  val: Math.min(
+                    maxBidVal,
+                    Math.max(game.blackThree.minNextBid, bidValue) + 10
+                  ),
+                },
+                {
+                  label: "+20",
+                  val: Math.min(
+                    maxBidVal,
+                    Math.max(game.blackThree.minNextBid, bidValue) + 20
+                  ),
+                },
+                { label: "Max", val: maxBidVal },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => setBidValue(chip.val)}
+                  className="touch-manipulation cursor-pointer rounded-lg border border-amber-500/40 bg-slate-900 py-1 text-[11px] font-bold text-amber-200 transition active:scale-95 hover:border-amber-400 hover:bg-amber-400/15"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
             <div className="grid w-full grid-cols-2 gap-2">
               <button
                 type="button"
@@ -1520,12 +1686,12 @@ function RoomPageContent() {
         )}
 
         {isYourTurn && game.phase === "CALLING_PARTNER" && (
-          <div className="mx-auto mb-1 flex w-full max-w-xl shrink-0 flex-col gap-2 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2.5 shadow-xl sm:mb-3 sm:gap-3 sm:p-4">
-            <p className="text-center text-sm font-extrabold text-amber-300">
-              Declare Hukum (Trump) &amp; Call {requiredPartners} Hidden Partner Card
+          <div className="mx-auto mb-1 flex max-h-[46dvh] w-full max-w-xl shrink-0 flex-col gap-1.5 overflow-y-auto rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2 shadow-xl sm:mb-3 sm:max-h-none sm:gap-3 sm:overflow-visible sm:p-4">
+            <p className="text-center text-xs font-extrabold text-amber-300 sm:text-sm">
+              Choose Hukum &amp; {requiredPartners} Partner Card
               {requiredPartners > 1 ? "s" : ""}
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
               <div>
                 <p className="mb-1 text-[11px] font-bold text-slate-300">
                   1. Hukum Suit (Main Color)
@@ -1651,14 +1817,14 @@ function RoomPageContent() {
           </div>
         )}
 
-        {/* South Player Hand (Auto-Sorted, Staggered Deal Animation, Trump & Mindi Highlighted!) */}
+        {/* South Player Hand — Zero-Scroll 2-Row Grid on Mobile Portrait (>7 cards), Single Fan on Landscape/Desktop! */}
         <div className="shrink-0 space-y-1">
-          <div className="hand-scroll land-hand-wrap flex items-end justify-start overflow-x-auto px-1 pt-2.5 pb-1 sm:justify-center sm:px-2 sm:pt-4 sm:pb-2">
+          <div className="hand-scroll land-hand-wrap flex items-center justify-center overflow-x-auto px-0.5 pt-1 pb-0.5 sm:overflow-visible sm:px-2 sm:pt-3 sm:pb-1.5">
             <div
-              className={`flex items-end ${
-                game.yourHand.length > 13
-                  ? "-space-x-6 sm:-space-x-5 md:-space-x-4"
-                  : "-space-x-5 sm:-space-x-4 md:-space-x-3"
+              className={`land-hand-grid ${
+                game.yourHand.length > 7
+                  ? "flex flex-wrap items-center justify-center gap-[3px] sm:flex-nowrap sm:items-end sm:gap-0 sm:-space-x-4 md:-space-x-3"
+                  : "flex items-end justify-center gap-[3px] sm:gap-0 sm:-space-x-3"
               }`}
             >
               {game.yourHand.map((code, idx) => {
@@ -1752,64 +1918,76 @@ function RoomPageContent() {
         </div>
       </div>
 
-      {/* Last Trick Popover (overlay on mobile so zero layout jump/scroll) */}
+      {/* Last Trick Popover (overlay with tap-outside backdrop on mobile) */}
       {showLastTrick && (
-        <div className="fixed inset-x-2 bottom-2 z-50 rounded-xl border border-emerald-700/80 bg-slate-950/95 p-3 text-xs shadow-2xl sm:static sm:inset-auto sm:z-auto sm:bg-slate-950/90">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="font-semibold text-emerald-300">
-              Last Trick
-              {game.lastTrickWinnerSeat !== null &&
-                ` — Won by ${
-                  seatsByIndex.get(game.lastTrickWinnerSeat)?.displayName ??
-                  "Seat " + (game.lastTrickWinnerSeat + 1)
-                }`}
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowLastTrick(false)}
-              className="cursor-pointer text-slate-400 hover:text-white"
-            >
-              Close
-            </button>
-          </div>
-          {game.lastTrick.length === 0 ? (
-            <p className="text-slate-400">No completed tricks yet.</p>
-          ) : (
-            <div className="flex flex-wrap gap-3">
-              {game.lastTrick.map((tc, idx) => (
-                <div key={`${tc.seatIndex}-${tc.cardCode}-${idx}`} className="text-center">
-                  <PlayingCard code={tc.cardCode} size="xs" gameType={game.gameType} />
-                  <p className="mt-1 text-[10px] text-slate-400">
-                    {seatsByIndex.get(tc.seatIndex)?.displayName ?? `S${tc.seatIndex + 1}`}
-                  </p>
-                </div>
-              ))}
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] sm:hidden"
+            onClick={() => setShowLastTrick(false)}
+          />
+          <div className="fixed inset-x-2 bottom-2 z-50 rounded-xl border border-emerald-700/80 bg-slate-950/95 p-3 text-xs shadow-2xl sm:static sm:inset-auto sm:z-auto sm:bg-slate-950/90">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-semibold text-emerald-300">
+                Last Trick
+                {game.lastTrickWinnerSeat !== null &&
+                  ` — Won by ${
+                    seatsByIndex.get(game.lastTrickWinnerSeat)?.displayName ??
+                    "Seat " + (game.lastTrickWinnerSeat + 1)
+                  }`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowLastTrick(false)}
+                className="cursor-pointer rounded-md px-2 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                Close
+              </button>
             </div>
-          )}
-        </div>
+            {game.lastTrick.length === 0 ? (
+              <p className="text-slate-400">No completed tricks yet.</p>
+            ) : (
+              <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
+                {game.lastTrick.map((tc, idx) => (
+                  <div key={`${tc.seatIndex}-${tc.cardCode}-${idx}`} className="text-center">
+                    <PlayingCard code={tc.cardCode} size="xs" gameType={game.gameType} />
+                    <p className="mt-1 max-w-[48px] truncate text-[10px] text-slate-400">
+                      {seatsByIndex.get(tc.seatIndex)?.displayName?.split(" ")[0] ?? `S${tc.seatIndex + 1}`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
       )}
 
-      {/* Event Log Drawer (overlay on mobile) */}
+      {/* Event Log Drawer (overlay with tap-outside backdrop on mobile) */}
       {showLog && (
-        <div className="fixed inset-x-2 bottom-2 z-50 max-h-48 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-xs shadow-2xl sm:static sm:inset-auto sm:z-auto sm:max-h-44 sm:bg-slate-950/90">
-          <div className="mb-1.5 flex items-center justify-between">
-            <span className="font-semibold text-amber-300">Match Log</span>
-            <button
-              type="button"
-              onClick={() => setShowLog(false)}
-              className="cursor-pointer text-slate-400 hover:text-white"
-            >
-              Close
-            </button>
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] sm:hidden"
+            onClick={() => setShowLog(false)}
+          />
+          <div className="fixed inset-x-2 bottom-2 z-50 max-h-[min(220px,50dvh)] overflow-y-auto rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-xs shadow-2xl sm:static sm:inset-auto sm:z-auto sm:max-h-44 sm:bg-slate-950/90">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="font-semibold text-amber-300">Match Log</span>
+              <button
+                type="button"
+                onClick={() => setShowLog(false)}
+                className="cursor-pointer rounded-md px-2 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+            <ul className="space-y-1 text-slate-300">
+              {[...game.eventLog].reverse().map((line, i) => (
+                <li key={i} className="border-b border-slate-800/60 pb-1 last:border-0">
+                  {line}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="space-y-1 text-slate-300">
-            {[...game.eventLog].reverse().map((line, i) => (
-              <li key={i} className="border-b border-slate-800/60 pb-1 last:border-0">
-                {line}
-              </li>
-            ))}
-          </ul>
-        </div>
+        </>
       )}
 
       {/* Game Over Modal */}
@@ -1973,7 +2151,7 @@ function OpponentBadge({
 }) {
   return (
     <div
-      className={`land-opp-badge flex min-w-[96px] max-w-[148px] flex-col gap-0.5 rounded-xl border-2 px-1.5 py-1 backdrop-blur transition sm:min-w-[128px] sm:max-w-[180px] sm:gap-1 sm:rounded-2xl sm:px-2.5 sm:py-1.5 ${
+      className={`land-opp-badge flex min-w-0 max-w-full flex-col gap-0.5 rounded-xl border-2 px-1.5 py-1 backdrop-blur transition sm:shrink-0 sm:min-w-[128px] sm:max-w-[180px] sm:gap-1 sm:rounded-2xl sm:px-2.5 sm:py-1.5 ${
         isTurn
           ? "border-amber-400 bg-amber-400/20 animate-turn-pulse"
           : isSpeaking
@@ -1981,9 +2159,9 @@ function OpponentBadge({
           : "border-emerald-200/25 bg-slate-950/75"
       }`}
     >
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="flex items-center gap-1 sm:gap-2">
         <span
-          className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-slate-950 sm:h-7 sm:w-7 sm:text-xs ${
+          className={`relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-black text-slate-950 sm:h-7 sm:w-7 sm:text-xs ${
             isSpeaking ? "ring-2 ring-emerald-400" : ""
           }`}
           style={{ backgroundColor: seat?.avatarColor ?? "#64748b" }}
@@ -2034,7 +2212,7 @@ function OpponentBadge({
 
       {/* Role badges */}
       {(label || isHighestBidder || isRevealedPartner) && (
-        <div className="flex flex-wrap gap-1">
+        <div className="land-hide flex flex-wrap gap-1">
           {label && (
             <span
               className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
@@ -2064,7 +2242,7 @@ function OpponentBadge({
 
 function ToastBanner({ message }: { message: string }) {
   return (
-    <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-amber-400/60 bg-slate-950/95 px-4 py-2 text-xs font-semibold text-amber-200 shadow-2xl">
+    <div className="pointer-events-none fixed top-14 left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 truncate rounded-xl border border-amber-400/60 bg-slate-950/95 px-4 py-2 text-xs font-semibold text-amber-200 shadow-2xl sm:top-auto sm:bottom-4">
       {message}
     </div>
   );
