@@ -957,12 +957,90 @@ function RoomPageContent() {
     (_, i) => (viewerSeat + i + 1) % playerCount
   );
 
+  // Clockwise geographic split for widescreen landscape mobile (West | North | East)
+  const oppSides = (() => {
+    const n = opponentSeats.length;
+    if (n <= 3) {
+      return {
+        left: opponentSeats.slice(0, 1),
+        top: opponentSeats.slice(1, 2),
+        right: opponentSeats.slice(2, 3),
+      };
+    }
+    if (n === 4) {
+      return {
+        left: [opponentSeats[0]],
+        top: [opponentSeats[1], opponentSeats[2]],
+        right: [opponentSeats[3]],
+      };
+    }
+    if (n === 5) {
+      return {
+        left: [opponentSeats[0]],
+        top: [opponentSeats[1], opponentSeats[2], opponentSeats[3]],
+        right: [opponentSeats[4]],
+      };
+    }
+    if (n === 6) {
+      return {
+        left: [opponentSeats[0], opponentSeats[1]],
+        top: [opponentSeats[2], opponentSeats[3]],
+        right: [opponentSeats[4], opponentSeats[5]],
+      };
+    }
+    return {
+      left: opponentSeats.slice(0, 2),
+      top: opponentSeats.slice(2, n - 2),
+      right: opponentSeats.slice(n - 2),
+    };
+  })();
+
+  const partnerSeatsSet = new Set(game.blackThree?.revealedPartnerSeats ?? []);
+
+  const renderOpponentBadge = (sIdx: number) => {
+    const seat = seatsByIndex.get(sIdx);
+    const isPartner = teamMode && sIdx % 2 === myTeamIndex;
+    const isBidder = game.blackThree?.highestBidderSeat === sIdx;
+    const isCalledPartner =
+      partnerSeatsSet.has(sIdx) || game.blackThree?.revealedPartnerSeat === sIdx;
+    const isSpeaking = Boolean(
+      seat?.username && voice.speakingPeers[seat.username]
+    );
+    const isVoiceMuted = Boolean(
+      seat?.username && voice.mutedPeers[seat.username]
+    );
+
+    return (
+      <OpponentBadge
+        key={sIdx}
+        seat={seat}
+        seatIndex={sIdx}
+        cardCount={game.handCounts[sIdx] ?? 0}
+        tricksWon={game.tricksWon[sIdx] ?? 0}
+        mindisWon={game.mindisWon[sIdx] ?? 0}
+        capturedMindiCodes={game.capturedMindisBySeat?.[sIdx] ?? []}
+        isMindi={game.gameType === "MINDI"}
+        isTurn={
+          game.currentTurnSeat === sIdx &&
+          game.phase !== "COMPLETED" &&
+          !displayingCompletedTrick
+        }
+        label={isPartner ? "Ally" : teamMode ? "Opp" : undefined}
+        labelTone={isPartner ? "ally" : "opp"}
+        isRevealedPartner={isCalledPartner}
+        isHighestBidder={isBidder}
+        capturedPts={game.blackThree?.capturedPoints?.[sIdx]}
+        isSpeaking={isSpeaking}
+        isVoiceMuted={isVoiceMuted}
+      />
+    );
+  };
+
   // Kali Tiddi partner picker helpers
   const requiredPartners = game.blackThree?.requiredPartnerCount ?? 1;
   const partnerCandidateCode = `${partnerSuit}${partnerCardRank}`;
   const minBidVal = game.blackThree?.minBid ?? 150;
   const maxBidVal = game.blackThree?.maxPoints ?? 250;
-  const partnerSeatsSet = new Set(game.blackThree?.revealedPartnerSeats ?? []);
 
   const addPartnerCard = () => {
     if (ownCardSet.has(partnerCandidateCode)) return;
@@ -1116,7 +1194,7 @@ function RoomPageContent() {
             onClick={fullscreen.toggleFullscreen}
             title={fullscreen.isFullscreen ? "Exit Full Screen" : "Play Full Screen"}
             aria-label={fullscreen.isFullscreen ? "Exit Full Screen" : "Play Full Screen"}
-            className={`touch-manipulation flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition sm:h-auto sm:w-auto sm:p-1.5 ${
+            className={`touch-manipulation flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition sm:h-auto sm:w-auto sm:p-1.5 land-icon-btn ${
               fullscreen.isFullscreen
                 ? "border-amber-400 bg-amber-400/20 text-amber-200"
                 : "border-emerald-500/50 bg-slate-900 text-emerald-300 hover:border-emerald-400 hover:text-white"
@@ -1127,6 +1205,16 @@ function RoomPageContent() {
             ) : (
               <Maximize2 className="h-3.5 w-3.5" />
             )}
+          </button>
+          {/* Direct Rotate button visible in phone landscape so switching back to portrait is one tap */}
+          <button
+            type="button"
+            onClick={fullscreen.toggleOrientation}
+            title={fullscreen.isLandscape ? "Switch to Portrait" : "Rotate Landscape"}
+            aria-label={fullscreen.isLandscape ? "Switch to Portrait" : "Rotate Landscape"}
+            className="land-only land-icon-btn touch-manipulation h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-sky-500/50 bg-slate-900 text-sky-300 hover:border-sky-400 hover:text-white"
+          >
+            <RotateCw className="h-3.5 w-3.5" />
           </button>
 
           {/* Desktop inline tools */}
@@ -1343,59 +1431,37 @@ function RoomPageContent() {
           />
         )}
 
-        {/* Opponent Seats Ring (Balanced 3-col row for 4P mobile, single row in landscape!) */}
+        {/* Opponent Seats Ring — Portrait Mobile & Desktop (hidden in phone landscape where seats sit clockwise around the table!) */}
         <div
-          className={`land-opponents shrink-0 ${
+          className={`land-hide shrink-0 ${
             opponentSeats.length <= 3
               ? "grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:items-start sm:justify-center sm:gap-2.5"
               : "flex flex-wrap items-start justify-center gap-1 sm:gap-2.5"
           }`}
         >
-          {opponentSeats.map((sIdx) => {
-            const seat = seatsByIndex.get(sIdx);
-            const isPartner = teamMode && sIdx % 2 === myTeamIndex;
-            const isBidder = game.blackThree?.highestBidderSeat === sIdx;
-            const isCalledPartner =
-              partnerSeatsSet.has(sIdx) || game.blackThree?.revealedPartnerSeat === sIdx;
-            const isSpeaking = Boolean(
-              seat?.username && voice.speakingPeers[seat.username]
-            );
-            const isVoiceMuted = Boolean(
-              seat?.username && voice.mutedPeers[seat.username]
-            );
-
-            return (
-              <OpponentBadge
-                key={sIdx}
-                seat={seat}
-                seatIndex={sIdx}
-                cardCount={game.handCounts[sIdx] ?? 0}
-                tricksWon={game.tricksWon[sIdx] ?? 0}
-                mindisWon={game.mindisWon[sIdx] ?? 0}
-                capturedMindiCodes={game.capturedMindisBySeat?.[sIdx] ?? []}
-                isMindi={game.gameType === "MINDI"}
-                isTurn={
-                  game.currentTurnSeat === sIdx &&
-                  game.phase !== "COMPLETED" &&
-                  !displayingCompletedTrick
-                }
-                label={isPartner ? "Ally" : teamMode ? "Opp" : undefined}
-                labelTone={isPartner ? "ally" : "opp"}
-                isRevealedPartner={isCalledPartner}
-                isHighestBidder={isBidder}
-                capturedPts={game.blackThree?.capturedPoints?.[sIdx]}
-                isSpeaking={isSpeaking}
-                isVoiceMuted={isVoiceMuted}
-              />
-            );
-          })}
+          {opponentSeats.map(renderOpponentBadge)}
         </div>
 
-        {/* Center Trick Area (Balanced height on mobile + Live Points / Mindi Alert!) */}
-        <div
-          onClick={displayingCompletedTrick ? dismissTrickReveal : undefined}
-          title={displayingCompletedTrick ? "Tap to continue immediately" : undefined}
-          className={`land-trick-tray relative mx-auto my-1 flex min-h-0 w-full max-w-3xl flex-1 flex-col items-center justify-center rounded-2xl border-2 px-2 py-2 transition sm:my-3 sm:min-h-[190px] sm:flex-none sm:rounded-3xl sm:px-5 sm:py-3 ${
+        {/* Center Arena — Normal vertical stack on portrait/desktop, true 3-column West | North+Trick | East table in phone landscape! */}
+        <div className="land-arena-grid flex min-h-0 flex-1 flex-col">
+          {/* Landscape LEFT opponents */}
+          <div className="land-side-col">
+            {oppSides.left.map(renderOpponentBadge)}
+          </div>
+
+          <div className="land-center-col flex min-h-0 flex-1 flex-col">
+            {/* Landscape TOP opponents */}
+            {oppSides.top.length > 0 && (
+              <div className="land-top-opps">
+                {oppSides.top.map(renderOpponentBadge)}
+              </div>
+            )}
+
+            {/* Center Trick Area (Balanced height on mobile + Live Points / Mindi Alert!) */}
+            <div
+              onClick={displayingCompletedTrick ? dismissTrickReveal : undefined}
+              title={displayingCompletedTrick ? "Tap to continue immediately" : undefined}
+              className={`land-trick-tray relative mx-auto my-1 flex min-h-0 w-full max-w-3xl flex-1 flex-col items-center justify-center rounded-2xl border-2 px-2 py-2 transition sm:my-3 sm:min-h-[190px] sm:flex-none sm:rounded-3xl sm:px-5 sm:py-3 ${
             displayingCompletedTrick
               ? "cursor-pointer border-amber-400 bg-slate-950/65 shadow-[0_0_32px_rgba(251,191,36,0.3)]"
               : liveTrickMindis.length > 0
@@ -1489,7 +1555,7 @@ function RoomPageContent() {
 
           {/* Trick Winner Celebration Banner */}
           {displayingCompletedTrick && trickReveal && (
-            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-amber-400/80 bg-slate-950/95 px-4 py-1.5 text-xs font-extrabold text-amber-200 shadow-2xl">
+            <div className="land-trick-banner mt-2.5 flex flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-amber-400/80 bg-slate-950/95 px-4 py-1.5 text-xs font-extrabold text-amber-200 shadow-2xl">
               <span>
                 🏆{" "}
                 {trickReveal.winnerSeat === viewerSeat
@@ -1516,6 +1582,13 @@ function RoomPageContent() {
               </span>
             </div>
           )}
+        </div>
+          </div>
+
+          {/* Landscape RIGHT opponents */}
+          <div className="land-side-col">
+            {oppSides.right.map(renderOpponentBadge)}
+          </div>
         </div>
 
         {/* Live 15-Second Turn Countdown + Phase Prompt */}
@@ -1568,7 +1641,7 @@ function RoomPageContent() {
 
         {/* Interactive Phase Panels (Hide Trump / Bidding / Partner Call — compact on mobile!) */}
         {isYourTurn && game.phase === "SELECTING_TRUMP" && (
-          <div className="mx-auto mb-1 flex w-full max-w-md shrink-0 flex-col items-center gap-2 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2.5 shadow-xl sm:mb-3 sm:gap-3 sm:p-4">
+          <div className="land-phase-panel mx-auto mb-1 flex w-full max-w-md shrink-0 flex-col items-center gap-2 rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2.5 shadow-xl sm:mb-3 sm:gap-3 sm:p-4">
             <p className="text-xs font-extrabold text-amber-300 sm:text-sm">
               Lock Hidden Hukum (Main Color)
             </p>
@@ -1591,7 +1664,7 @@ function RoomPageContent() {
         )}
 
         {isYourTurn && game.phase === "BIDDING" && game.blackThree && (
-          <div className="mx-auto mb-1 flex max-h-[44dvh] w-full max-w-md shrink-0 flex-col items-center gap-1.5 overflow-y-auto rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2 shadow-xl sm:mb-3 sm:max-h-none sm:gap-3 sm:overflow-visible sm:p-4">
+          <div className="land-phase-panel mx-auto mb-1 flex max-h-[44dvh] w-full max-w-md shrink-0 flex-col items-center gap-1.5 overflow-y-auto rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2 shadow-xl sm:mb-3 sm:max-h-none sm:gap-3 sm:overflow-visible sm:p-4">
             <div className="flex w-full items-center justify-between text-[11px] text-slate-300 sm:text-xs">
               <span>
                 High:{" "}
@@ -1680,7 +1753,7 @@ function RoomPageContent() {
         )}
 
         {isYourTurn && game.phase === "CALLING_PARTNER" && (
-          <div className="mx-auto mb-1 flex max-h-[46dvh] w-full max-w-xl shrink-0 flex-col gap-1.5 overflow-y-auto rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2 shadow-xl sm:mb-3 sm:max-h-none sm:gap-3 sm:overflow-visible sm:p-4">
+          <div className="land-phase-panel mx-auto mb-1 flex max-h-[46dvh] w-full max-w-xl shrink-0 flex-col gap-1.5 overflow-y-auto rounded-2xl border-2 border-amber-400/70 bg-slate-950/95 p-2 shadow-xl sm:mb-3 sm:max-h-none sm:gap-3 sm:overflow-visible sm:p-4">
             <p className="text-center text-xs font-extrabold text-amber-300 sm:text-sm">
               Choose Hukum &amp; {requiredPartners} Partner Card
               {requiredPartners > 1 ? "s" : ""}
@@ -1903,6 +1976,31 @@ function RoomPageContent() {
                   {game.blackThree.capturedPoints?.[viewerSeat] ?? 0}p
                 </span>
               ) : null}
+            </div>
+            {/* Inline Turn Timer inside Self Bar in phone landscape (saves ~28px vertically!) */}
+            <div className="land-inline-timer">
+              {secondsLeft !== null && !displayingCompletedTrick && !dealing ? (
+                <div className="w-full">
+                  <TurnTimerBar
+                    secondsLeft={secondsLeft}
+                    totalSeconds={timerDuration}
+                    isYourTurn={isYourTurn}
+                    activeName={
+                      game.phase === "SELECTING_TRUMP"
+                        ? `${activeTurnName} (Hukum)`
+                        : game.phase === "BIDDING"
+                        ? `${activeTurnName} (Bid)`
+                        : game.phase === "CALLING_PARTNER"
+                        ? `${activeTurnName} (Bheru)`
+                        : activeTurnName
+                    }
+                  />
+                </div>
+              ) : (
+                <span className="mx-auto truncate text-[10px] font-bold text-amber-200">
+                  {isYourTurn ? "Your turn!" : `Waiting: ${activeTurnName}`}
+                </span>
+              )}
             </div>
             <span className="shrink-0 text-[10px] font-medium text-emerald-200/75 sm:text-[11px]">
               <span className="hidden sm:inline">Auto-sorted · </span>

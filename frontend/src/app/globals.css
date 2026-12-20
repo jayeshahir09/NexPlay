@@ -173,10 +173,20 @@ html, body {
 }
 
 /* ==========================================================================
-   Mobile Landscape Optimization (e.g. 667x360 to 932x430 rotated phones)
-   Keeps EVERY card, opponent, timer, Hukum, and score visible with ZERO scroll!
+   Mobile Landscape Optimization (e.g. 667x375 to 932x430 rotated phones)
+   True widescreen 3-column card table:
+   - Opponents sit clockwise on Left, Top, and Right edges
+   - Larger crisp center trick cards in the middle
+   - Larger single-row hand cards across the full bottom width
+   - Turn timer merged right into the slim self bar (saves ~28px vertically!)
    ========================================================================== */
 .land-only {
+  display: none;
+}
+
+.land-side-col,
+.land-top-opps,
+.land-inline-timer {
   display: none;
 }
 
@@ -223,9 +233,10 @@ html, body {
   }
 
   .land-felt {
-    padding: 5px 10px !important;
+    padding: 5px 8px 4px !important;
     border-radius: 16px !important;
     overflow: hidden !important;
+    gap: 3px !important;
     box-shadow:
       inset 0 0 40px rgba(0, 0, 0, 0.5),
       0 10px 28px rgba(0, 0, 0, 0.55),
@@ -233,42 +244,121 @@ html, body {
       0 0 0 5px rgba(34, 22, 10, 0.9) !important;
   }
 
-  .land-opponents {
-    gap: 5px !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
+  /* True 3-column widescreen table: West | Top + Center Trick | East */
+  .land-arena-grid {
+    display: grid !important;
+    grid-template-columns: minmax(92px, 128px) minmax(0, 1fr) minmax(92px, 128px) !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
+
+  .land-side-col {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
     justify-content: center !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+  }
+
+  .land-center-col {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    position: relative !important;
+  }
+
+  .land-top-opps {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    width: 100% !important;
+    flex-shrink: 0 !important;
   }
 
   .land-opp-badge {
-    min-width: 88px !important;
-    max-width: 152px !important;
-    padding: 2px 6px !important;
+    min-width: 0 !important;
+    max-width: 156px !important;
+    padding: 3px 6px !important;
     border-radius: 10px !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
     align-items: center !important;
-    gap: 4px !important;
+    gap: 3px !important;
+  }
+
+  .land-top-opps .land-opp-badge {
+    min-width: 102px !important;
   }
 
   .land-trick-tray {
     min-height: 0 !important;
-    padding: 4px 12px !important;
-    margin-top: 2px !important;
-    margin-bottom: 2px !important;
-    border-radius: 14px !important;
+    height: auto !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 5px 10px !important;
+    margin: 0 !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
   }
 
   .land-trick-card {
-    height: 68px !important;
-    width: 48px !important;
-    font-size: 11px !important;
+    height: 78px !important;
+    width: 56px !important;
+    font-size: 12px !important;
     padding: 0 !important;
   }
 
+  .land-trick-banner {
+    margin-top: 4px !important;
+    padding: 2px 10px !important;
+    font-size: 10px !important;
+    gap: 5px !important;
+  }
+
+  /* Phase modals float cleanly inside upper-center arena so hand stays fully visible below */
+  .land-phase-panel {
+    position: absolute !important;
+    left: 50% !important;
+    top: 8px !important;
+    transform: translateX(-50%) !important;
+    z-index: 35 !important;
+    margin: 0 !important;
+    width: min(460px, 76%) !important;
+    max-height: calc(100% - 112px) !important;
+    overflow-y: auto !important;
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85) !important;
+  }
+
+  /* Hide standalone timer strip in landscape — shown inline inside self bar instead! */
+  .land-timer {
+    display: none !important;
+  }
+
+  .land-inline-timer {
+    display: flex !important;
+    align-items: center !important;
+    flex: 1 1 auto !important;
+    min-width: 110px !important;
+    max-width: 300px !important;
+  }
+
   .land-hand-wrap {
-    padding-top: 4px !important;
-    padding-bottom: 2px !important;
+    padding-top: 5px !important;
+    padding-bottom: 1px !important;
     justify-content: center !important;
   }
 
@@ -282,13 +372,13 @@ html, body {
     display: flex !important;
     flex-wrap: nowrap !important;
     justify-content: center !important;
-    gap: 2px !important;
+    gap: 3px !important;
   }
 
   .land-hand-card {
-    height: 66px !important;
-    width: 47px !important;
-    font-size: 11px !important;
+    height: 76px !important;
+    width: 54px !important;
+    font-size: 12px !important;
     padding: 0 !important;
   }
 
@@ -303,26 +393,32 @@ html, body {
   .land-self-bar {
     padding: 2px 8px !important;
     font-size: 10px !important;
-  }
-
-  .land-timer {
-    margin-top: 1px !important;
-    margin-bottom: 1px !important;
+    gap: 8px !important;
   }
 }
 
-/* Extra-narrow phone landscape (e.g. iPhone SE 667x375): overlap 13 cards slightly to guarantee zero horizontal scroll */
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 720px) {
+/* Compact landscape phones (e.g. iPhone SE 667x375): tighten side columns & card fan to guarantee zero scroll */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 760px) {
+  .land-arena-grid {
+    grid-template-columns: 88px minmax(0, 1fr) 88px !important;
+    gap: 4px !important;
+  }
+
+  .land-trick-card {
+    height: 68px !important;
+    width: 48px !important;
+  }
+
   .land-hand-grid {
     gap: 0 !important;
   }
 
   .land-hand-grid > :not(:first-child) {
-    margin-left: -4px !important;
+    margin-left: -2px !important;
   }
 
   .land-hand-card {
-    height: 62px !important;
-    width: 44px !important;
+    height: 66px !important;
+    width: 47px !important;
   }
 }
