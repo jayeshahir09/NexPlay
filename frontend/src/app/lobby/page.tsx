@@ -180,7 +180,7 @@ export default function LobbyPage() {
             </button>
           </h1>
           <p className="text-xs text-slate-400 sm:text-sm">
-            Mindi: 4, 6, or 8 players (teams) · Black Three: 4–8 players.
+            Mindi: 4, 6, or 8 players (teams) · Kali Tiddi: 4–8 players.
           </p>
         </div>
 
@@ -247,7 +247,7 @@ export default function LobbyPage() {
               Instant Solo Match
             </p>
             <p className="mt-1 text-lg font-bold text-white">
-              Play Black Three ({maxPlayers}P) vs Bots
+              Play Kali Tiddi ({maxPlayers}P) vs Bots
             </p>
             <p className="text-xs text-amber-200/70">
               {getDeckRuleSummary("BLACK_THREE", maxPlayers).note}

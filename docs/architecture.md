@@ -6,7 +6,7 @@ Card Arena is a real-time, four-player online multiplayer card game platform bui
 
 It supports two complete, server-authoritative Indian trick-taking card games:
 - **Mindi (Dehla Pakad)** — 2v2 partnerships, `CUT_TRUMP` (*Katte*) & `HIDE_TRUMP`, KOT sweep detection, smart bot AI.
-- **Black Three (Kali Teeli / 3 of Spades)** — Classic 250-point bidding (`150–250`), trump declaration, secret partner call & auto-reveal, smart bot AI.
+- **Kali Tiddi (3 of Spades)** — Classic 250-point bidding (`150–250`), trump declaration, secret partner call & auto-reveal, smart bot AI.
 
 ---
 
@@ -37,7 +37,7 @@ backend/
     cards/                      Suit, Rank, Card, Deck, HandSorter, TrickEvaluator
     games/common/               Polymorphic GameEngine & sanitized PlayerGameView
     games/mindi/                Mindi (Dehla Pakad) engine + bot AI
-    games/blackthree/           Black Three (Kali Teeli) 250-pt engine + bot AI
+    games/blackthree/           Kali Tiddi 250-pt engine + bot AI
     rooms/                      4-player room registry, per-room locks, bot scheduler
     ws/                         STOMP config, JWT interceptor, presence, action router
     history/                    PostgreSQL match history, stats, leaderboard
@@ -69,7 +69,7 @@ docs/                           All 9 architecture, security, ops & deployment g
 
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
-| 1–12 | Architecture, Auth/JWT, Card Engine, Mindi, Black Three, Rooms, Bots, WebSockets, Next.js UI, Auto-Sorting, History/Stats, Automated Tests | **Complete (Locally Tested)** |
+| 1–12 | Architecture, Auth/JWT, Card Engine, Mindi, Kali Tiddi, Rooms, Bots, WebSockets, Next.js UI, Auto-Sorting, History/Stats, Automated Tests | **Complete (Locally Tested)** |
 | 13 | Dockerfiles, `.dockerignore`, `docker-compose.yml`, `render.yaml`, GitHub Actions CI/CD | **Complete (Compose validated locally)** |
 | 14–15 | Live cloud deployment (Neon + Render + Vercel) & custom domain HTTPS/WSS testing | **Pending User Cloud Setup** (no paid resources created) |
 | 16 | All 9 runbooks & documentation | **Complete** |

@@ -11,7 +11,7 @@
 - **No wildcard CORS with credentials:** `CorsConfig` and `WebSocketConfig` parse exact comma-separated `FRONTEND_ORIGIN` entries and explicitly strip `*`.
 - **STOMP authentication:** `StompAuthChannelInterceptor` requires a valid `Authorization: Bearer <jwt>` header on `CONNECT`.
 - **Room authorization:** Unseated users are rejected on `SUBSCRIBE /topic/rooms/{code}` and REST `GET /api/v1/rooms/{code}` during active matches.
-- **Zero card leaks:** Each player's private hand is sent exclusively to `/user/{username}/queue/rooms/{code}`. Unrevealed Black Three partner identity and hidden Mindi trump suit are stripped from other players' views on the server.
+- **Zero card leaks:** Each player's private hand is sent exclusively to `/user/{username}/queue/rooms/{code}`. Unrevealed Kali Tiddi partner identity and hidden Mindi trump suit are stripped from other players' views on the server.
 - **Server-authoritative gameplay:** Card ownership, follow-suit legality, turn order, trick winners, bids, and scores are enforced solely in Java.
 
 ## Rate Limiting & Hardening

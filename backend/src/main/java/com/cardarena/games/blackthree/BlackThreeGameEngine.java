@@ -28,7 +28,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Authoritative 4-to-8 player Black Three (Kali Teeli / 3 of Spades) engine.
+ * Authoritative 4-to-8 player Kali Tiddi (3 of Spades) engine.
  * - 4 players (1 deck, 52 cards): 250-point deck (min bid 150, 1 partner).
  * - 5–8 players (2 decks, reduced to <= 16 cards/player while preserving 3♠ & all point cards):
  *   500-point deck (min bid 300; 1 partner for 5P, 2 partners for 6–7P, 3 partners for 8P).
@@ -103,7 +103,7 @@ public class BlackThreeGameEngine implements GameEngine {
             addLog(this.playerCount + "P deck reduced to " + this.totalTricks + " cards each ("
                     + this.removedCardsCount + " small removed, 3♠ kept: " + this.removedCardsSummary + ").");
         }
-        addLog("Black Three (" + this.playerCount + "P, " + this.maxBid + " pts) bidding started (min "
+        addLog("Kali Tiddi (" + this.playerCount + "P, " + this.maxBid + " pts) bidding started (min "
                 + this.minBid + ", max " + this.maxBid + "). Seat " + (this.currentTurnSeat + 1) + " acts first.");
     }
 
@@ -155,7 +155,7 @@ public class BlackThreeGameEngine implements GameEngine {
                     action.partnerCardCodes()
             );
             case PLAY_CARD -> handlePlayCard(seatIndex, action.cardCode());
-            default -> throw ApiException.badRequest("UNSUPPORTED_ACTION", "Action not valid in Black Three: " + action.type());
+            default -> throw ApiException.badRequest("UNSUPPORTED_ACTION", "Action not valid in Kali Tiddi: " + action.type());
         }
     }
 

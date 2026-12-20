@@ -1,13 +1,13 @@
 # Card Arena
 
-Online four-player real-time multiplayer card game platform featuring **Mindi (Dehla Pakad)** and **Black Three (Kali Teeli)**.
+Online four-player real-time multiplayer card game platform featuring **Mindi (Dehla Pakad)** and **Kali Tiddi**.
 
 > **Status:** Complete full-stack codebase — **locally built and tested**. Not yet deployed to live cloud accounts (awaiting Neon / Render / Vercel account setup). No paid services or domains have been created.
 
 ## Key Features
 - **Secure Authentication:** Registration, login, BCrypt hashing, HS256 JWT access tokens, rotating SHA-256-hashed `HttpOnly` refresh cookies, reuse-detection revocation, and per-IP auth rate limiting.
 - **Mindi (Dehla Pakad):** 2v2 partnerships, **Cut Trump (*Katte*)** & **Hide Trump** variants, KOT (4–0) sweep detection, automatic follow-suit enforcement.
-- **Black Three (Kali Teeli):** Classic **250-point** deck (`3♠=30`, `A/K/Q/J/10=10`, `5=5`), bidding (`150–250`), trump declaration, secret partner call with automatic reveal on play.
+- **Kali Tiddi:** Classic **250-point** deck (`3♠=30`, `A/K/Q/J/10=10`, `5=5`), bidding (`150–250`), trump declaration, secret partner call with automatic reveal on play.
 - **Multiplayer & Bots:** 6-char room codes, strict 4-player cap (`409 ROOM_FULL`), host controls, optional AI bot fill, instant solo matches vs bots, reconnect recovery.
 - **Real-Time WebSockets (STOMP/WSS):** Heartbeats (`10s/10s`), JWT auth on `CONNECT`, room membership check on `SUBSCRIBE`, zero card leaks via private per-user queues (`/user/{username}/queue/rooms/{code}`).
 - **Polished Casino-Emerald UI:** Crisp ivory playing cards, automatic suit-alternating & trump-first hand sorting, playable-card highlights, bidding/partner modals, last-trick viewer, match log, Web Audio sound effects (with mute), mobile-first responsive table.

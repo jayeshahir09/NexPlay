@@ -466,7 +466,7 @@ export function MindiScoreboard({
 }
 
 /* -------------------------------------------------------------------------- */
-/* High-Visibility Black Three Points Scoreboard                              */
+/* High-Visibility Kali Tiddi Points Scoreboard                               */
 /* Shows strictly INDIVIDUAL player points until Bheru (partner) is revealed, */
 /* then combines into Bidders vs Defenders team totals!                       */
 /* -------------------------------------------------------------------------- */

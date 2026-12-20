@@ -142,7 +142,7 @@ export default function HistoryPage() {
               {stats.currentStreak}
             </p>
             <p className="text-[11px] text-slate-400">
-              Best: {stats.bestStreak} · B3 Wins: {stats.blackThreeWon}
+              Best: {stats.bestStreak} · Kali Tiddi Wins: {stats.blackThreeWon}
             </p>
           </div>
         </section>

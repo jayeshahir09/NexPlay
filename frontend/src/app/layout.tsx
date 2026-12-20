@@ -16,9 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Card Arena — Mindi & Black Three Multiplayer",
+  title: "Card Arena — Mindi & Kali Tiddi Multiplayer",
   description:
-    "Play 4-to-8 player real-time online Mindi (Dehla Pakad) and Black Three (Kali Teeli) with friends or smart bots.",
+    "Play 4-to-8 player real-time online Mindi (Dehla Pakad) and Kali Tiddi with friends or smart bots.",
 };
 
 export const viewport: Viewport = {

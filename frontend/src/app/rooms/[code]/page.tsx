@@ -142,7 +142,7 @@ function RoomPageContent() {
     return () => clearInterval(id);
   }, [activeDeadline]);
 
-  // Black Three bidding / partner state (supports 1..3 partner cards for 4..8 players)
+  // Kali Tiddi bidding / partner state (supports 1..3 partner cards for 4..8 players)
   const [bidValue, setBidValue] = useState(150);
   const [partnerSuit, setPartnerSuit] = useState<SuitCode>("S");
   const [partnerCardRank, setPartnerCardRank] = useState("A");
@@ -957,7 +957,7 @@ function RoomPageContent() {
     (_, i) => (viewerSeat + i + 1) % playerCount
   );
 
-  // Black Three partner picker helpers
+  // Kali Tiddi partner picker helpers
   const requiredPartners = game.blackThree?.requiredPartnerCount ?? 1;
   const partnerCandidateCode = `${partnerSuit}${partnerCardRank}`;
   const minBidVal = game.blackThree?.minBid ?? 150;
@@ -1306,7 +1306,7 @@ function RoomPageContent() {
           ) : null}
         </div>
 
-        {/* High-Visibility Scoreboard (Black Three keeps points solo until Bheru reveals!) */}
+        {/* High-Visibility Scoreboard (Kali Tiddi keeps points solo until Bheru reveals!) */}
         {game.gameType === "MINDI" ? (
           <MindiScoreboard
             teamMode={teamMode}

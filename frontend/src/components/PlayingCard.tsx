@@ -125,7 +125,7 @@ export function PlayingCard({
       style={style}
       onClick={interactive ? onClick : undefined}
       disabled={Boolean(onClick && !playable)}
-      aria-label={`${card.rank} of ${card.suit}${card.isBlackThree ? " (Black Three, 30 points)" : card.isMindi ? " (Mindi)" : ""}`}
+      aria-label={`${card.rank} of ${card.suit}${card.isBlackThree ? " (Kali Tiddi, 30 points)" : card.isMindi ? " (Mindi)" : ""}`}
       className={commonClasses}
     >
       {useCompactFlow ? (

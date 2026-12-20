@@ -11,7 +11,7 @@ export default function RulesPage() {
           1 deck (52 cards, 13 each). 5–8 player tables use 2 decks (104 cards)
           and automatically reduce small cards whenever cards per player would
           exceed <strong>16</strong> — always keeping <strong>3♠</strong> in
-          Black Three and all <strong>10s (Mindis)</strong> in Mindi.
+          Kali Tiddi and all <strong>10s (Mindis)</strong> in Mindi.
         </p>
         <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-xs sm:grid-cols-5">
           {[
@@ -74,11 +74,11 @@ export default function RulesPage() {
         </ul>
       </section>
 
-      {/* Black Three */}
+      {/* Kali Tiddi */}
       <section className="space-y-4 rounded-2xl border border-amber-800/60 bg-slate-950/70 p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-2xl font-bold text-amber-300">
-            2. Black Three (Kali Teeli)
+            2. Kali Tiddi
           </h2>
           <span className="rounded-full bg-amber-950/80 px-3 py-1 text-xs font-medium text-amber-200">
             Classic 250-Point Deck
@@ -87,7 +87,7 @@ export default function RulesPage() {
 
         <div className="grid grid-cols-3 gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-center text-xs sm:text-sm">
           <div>
-            <p className="font-bold text-amber-300">3♠ (Black Three)</p>
+            <p className="font-bold text-amber-300">3♠ (Kali Tiddi)</p>
             <p className="text-slate-300">30 points</p>
           </div>
           <div>

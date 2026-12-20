@@ -123,7 +123,7 @@ export function parseCardCode(code: string): {
 }
 
 export function formatGameType(type: string): string {
-  return type === "BLACK_THREE" ? "Black Three" : "Mindi";
+  return type === "BLACK_THREE" ? "Kali Tiddi" : "Mindi";
 }
 
 export function formatVariant(variant: string): string {

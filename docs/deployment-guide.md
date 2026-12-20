@@ -78,7 +78,7 @@ Once you approve purchasing a domain (placeholders until then):
 Before marking deployment complete, verify on real devices:
 1. Open public frontend URL over HTTPS.
 2. Register two+ accounts and sign in.
-3. Verify room creation (Mindi & Black Three), 4-player join, and 5th-player rejection (`ROOM_FULL`).
+3. Verify room creation (Mindi & Kali Tiddi), 4-player join, and 5th-player rejection (`ROOM_FULL`).
 4. Verify private hands (no player sees another's cards), auto-sorting, turn sync, and WSS active in DevTools → Network → WS.
 5. Refresh mid-game and confirm seamless reconnection.
 6. Complete a match and confirm results appear in `/history` and PostgreSQL.

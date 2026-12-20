@@ -16,7 +16,7 @@ export default function HomePage() {
 
           <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
             Play <span className="text-amber-400">Mindi</span> &amp;{" "}
-            <span className="text-emerald-300">Black Three</span> Online
+            <span className="text-emerald-300">Kali Tiddi</span> Online
           </h1>
 
           <p className="mx-auto max-w-xl text-base text-slate-300 sm:text-lg lg:mx-0">
@@ -103,7 +103,7 @@ export default function HomePage() {
         <div className="rounded-2xl border border-amber-800/60 bg-slate-950/65 p-6 backdrop-blur">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold text-amber-300">
-              Black Three (Kali Teeli)
+              Kali Tiddi
             </h2>
             <span className="rounded-full bg-amber-950/80 px-2.5 py-0.5 text-xs font-medium text-amber-200">
               Classic 250 Points
