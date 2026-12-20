@@ -26,7 +26,6 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final boolean authEnabled;
     private final ConcurrentHashMap<String, String> lastNameByIp = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, AtomicInteger> ipGuestCounters = new ConcurrentHashMap<>();
 
@@ -34,14 +33,12 @@ public class AuthService {
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService,
-            @org.springframework.beans.factory.annotation.Value("${app.auth.enabled:false}") boolean authEnabled
+            JwtService jwtService
     ) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
-        this.authEnabled = authEnabled;
     }
 
     @Transactional
@@ -51,9 +48,6 @@ public class AuthService {
 
     @Transactional
     public IssuedAuth createGuestSession(String requestedDisplayName, String clientIp) {
-        if (authEnabled) {
-            throw ApiException.forbidden("GUEST_DISABLED", "Guest mode is disabled. Please sign in.");
-        }
         String ipKey = (clientIp == null || clientIp.isBlank()) ? "unknown" : clientIp.trim();
         int seq = ipGuestCounters.computeIfAbsent(ipKey, k -> new AtomicInteger(0)).incrementAndGet();
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toLowerCase(Locale.ROOT);
@@ -82,14 +76,14 @@ public class AuthService {
                 color
         );
         userRepository.save(guest);
-        log.info("Created temporary guest session id={} username={}", userId, username);
+        log.info("Created automatic player session id={} username={}", userId, username);
         return issueTokensFor(guest);
     }
 
     @Transactional
     public AuthDtos.UserProfile updateDisplayName(UUID userId, String rawName, String clientIp) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "User account not found."));
+                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "Player profile not found."));
         String cleaned = sanitizeDisplayName(rawName);
         if (cleaned.length() < 2) {
             throw ApiException.badRequest("INVALID_NAME", "Name must be at least 2 characters.");
@@ -112,65 +106,20 @@ public class AuthService {
     }
 
     @Transactional
-    public IssuedAuth register(AuthDtos.RegisterRequest request) {
-        String username = request.username().trim();
-        String email = request.email().trim().toLowerCase(Locale.ROOT);
-        String displayName = (request.displayName() == null || request.displayName().isBlank())
-                ? username
-                : request.displayName().trim();
-
-        if (userRepository.existsByUsernameIgnoreCase(username)) {
-            throw ApiException.conflict("USERNAME_TAKEN", "That username is already registered.");
-        }
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw ApiException.conflict("EMAIL_TAKEN", "That email address is already registered.");
-        }
-
-        UUID userId = UUID.randomUUID();
-        String color = AVATAR_COLORS.get(Math.floorMod(username.hashCode(), AVATAR_COLORS.size()));
-        User user = new User(
-                userId,
-                username,
-                email,
-                displayName,
-                passwordEncoder.encode(request.password()),
-                color
-        );
-        userRepository.save(user);
-        log.info("Registered new user id={} username={}", userId, username);
-        return issueTokensFor(user);
-    }
-
-    @Transactional
-    public IssuedAuth login(AuthDtos.LoginRequest request) {
-        String identifier = request.identifier().trim();
-        User user = (identifier.contains("@")
-                ? userRepository.findByEmailIgnoreCase(identifier.toLowerCase(Locale.ROOT))
-                : userRepository.findByUsernameIgnoreCase(identifier))
-                .orElseThrow(() -> ApiException.unauthorized("INVALID_CREDENTIALS", "Invalid username/email or password."));
-
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw ApiException.unauthorized("INVALID_CREDENTIALS", "Invalid username/email or password.");
-        }
-        return issueTokensFor(user);
-    }
-
-    @Transactional
     public IssuedAuth refresh(String rawRefreshToken) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
-            throw ApiException.unauthorized("MISSING_REFRESH_TOKEN", "Refresh token is missing.");
+            throw ApiException.unauthorized("MISSING_REFRESH_TOKEN", "Session token is missing.");
         }
         String hash = jwtService.hashRefreshToken(rawRefreshToken.trim());
         RefreshToken existing = refreshTokenRepository.findByTokenHash(hash)
-                .orElseThrow(() -> ApiException.unauthorized("INVALID_REFRESH_TOKEN", "Session expired. Please sign in again."));
+                .orElseThrow(() -> ApiException.unauthorized("INVALID_REFRESH_TOKEN", "Session expired."));
 
         if (!existing.isUsable()) {
-            // Possible token reuse: revoke all active sessions for this user
             if (existing.isRevoked()) {
                 refreshTokenRepository.revokeAllForUser(existing.getUser().getId());
                 log.warn("Revoked refresh token reuse detected for userId={}", existing.getUser().getId());
             }
-            throw ApiException.unauthorized("INVALID_REFRESH_TOKEN", "Session expired. Please sign in again.");
+            throw ApiException.unauthorized("INVALID_REFRESH_TOKEN", "Session expired.");
         }
 
         existing.revoke();
@@ -178,29 +127,17 @@ public class AuthService {
         return issueTokensFor(existing.getUser());
     }
 
-    @Transactional
-    public void logout(String rawRefreshToken) {
-        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
-            return;
-        }
-        String hash = jwtService.hashRefreshToken(rawRefreshToken.trim());
-        refreshTokenRepository.findByTokenHash(hash).ifPresent(rt -> {
-            rt.revoke();
-            refreshTokenRepository.save(rt);
-        });
-    }
-
     @Transactional(readOnly = true)
     public AuthDtos.UserProfile getProfile(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "User account not found."));
+                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "Player profile not found."));
         return AuthDtos.UserProfile.from(user);
     }
 
     @Transactional(readOnly = true)
     public User getUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "User account not found."));
+                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "Player profile not found."));
     }
 
     private IssuedAuth issueTokensFor(User user) {

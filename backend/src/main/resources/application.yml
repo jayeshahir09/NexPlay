@@ -30,10 +30,6 @@ management:
 
 app:
   version: 1.0.0
-  auth:
-    # Temporary toggle: when false, players enter automatically as guests (no login/signup screen).
-    # Set AUTH_ENABLED=true to restore full login & registration.
-    enabled: ${AUTH_ENABLED:false}
   cors:
     allowed-origins: ${FRONTEND_ORIGIN:http://localhost:3000}
   jwt:

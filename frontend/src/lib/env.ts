@@ -24,7 +24,4 @@ export const publicEnv = {
   appUrl: resolvePublicVar("NEXT_PUBLIC_APP_URL", process.env.NEXT_PUBLIC_APP_URL, "http://localhost:3000"),
   apiUrl: resolvePublicVar("NEXT_PUBLIC_API_URL", process.env.NEXT_PUBLIC_API_URL, "http://localhost:8080"),
   wsUrl: resolvePublicVar("NEXT_PUBLIC_WS_URL", process.env.NEXT_PUBLIC_WS_URL, "ws://localhost:8080/ws"),
-  // Temporary toggle: false = automatic Guest Mode (no login/signup screen).
-  // Set NEXT_PUBLIC_AUTH_ENABLED=true to restore Sign In & Register.
-  authEnabled: process.env.NEXT_PUBLIC_AUTH_ENABLED === "true",
 } as const;

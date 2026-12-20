@@ -6,7 +6,6 @@ import { Award, Flame, History, Trophy } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { apiFetch } from "@/lib/api";
 import { formatGameType, formatVariant } from "@/lib/cards";
-import { publicEnv } from "@/lib/env";
 import type {
   LeaderboardEntry,
   MatchHistoryItem,
@@ -152,23 +151,9 @@ export default function HistoryPage() {
       {tab === "history" ? (
         !user ? (
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-10 text-center">
-            {publicEnv.authEnabled ? (
-              <>
-                <p className="text-sm text-slate-300">
-                  Sign in to view your completed matches and personal stats.
-                </p>
-                <Link
-                  href="/login"
-                  className="mt-4 inline-block rounded-lg bg-amber-400 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-amber-300"
-                >
-                  Sign In
-                </Link>
-              </>
-            ) : (
-              <p className="text-sm text-slate-400">
-                Start the backend server to load your guest match history.
-              </p>
-            )}
+            <p className="text-sm text-slate-400">
+              Start the backend server to load your match history.
+            </p>
           </div>
         ) : (
           <section className="space-y-4">

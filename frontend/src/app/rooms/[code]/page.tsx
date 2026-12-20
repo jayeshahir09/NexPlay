@@ -644,24 +644,10 @@ function RoomPageContent() {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-md items-center px-4">
         <div className="w-full rounded-2xl border border-emerald-800/70 bg-slate-950/80 p-8 text-center">
-          {publicEnv.authEnabled ? (
-            <>
-              <h1 className="text-xl font-bold text-white">Sign in to join #{roomCode}</h1>
-              <Link
-                href="/login"
-                className="mt-4 inline-block rounded-lg bg-amber-400 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-amber-300"
-              >
-                Sign In
-              </Link>
-            </>
-          ) : (
-            <>
-              <h1 className="text-xl font-bold text-white">Connecting to #{roomCode}...</h1>
-              <p className="mt-2 text-xs text-slate-400">
-                Make sure the backend server is running on {publicEnv.apiUrl}.
-              </p>
-            </>
-          )}
+          <h1 className="text-xl font-bold text-white">Connecting to #{roomCode}...</h1>
+          <p className="mt-2 text-xs text-slate-400">
+            Make sure the backend server is running on {publicEnv.apiUrl}.
+          </p>
         </div>
       </main>
     );

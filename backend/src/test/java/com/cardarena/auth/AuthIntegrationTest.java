@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -27,42 +28,36 @@ class AuthIntegrationTest {
     @Autowired private ObjectMapper objectMapper;
 
     @Test
-    void registerLoginRefreshRotateAndRejectUnauthorized() throws Exception {
-        String payload = """
-                {
-                  "username": "player_one",
-                  "email": "player1@example.com",
-                  "password": "StrongPassword123!",
-                  "displayName": "Player One"
-                }
-                """;
-        MvcResult regResult = mockMvc.perform(post("/api/v1/auth/register")
+    void playerSessionCreateRenameRefreshAndRejectUnauthorized() throws Exception {
+        MvcResult guestRes = mockMvc.perform(post("/api/v1/auth/guest")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload))
+                        .content("{\"displayName\":\"Quick Tester\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.user.username").value("player_one"))
+                .andExpect(jsonPath("$.user.displayName").value("Quick Tester"))
                 .andReturn();
 
-        JsonNode regJson = objectMapper.readTree(regResult.getResponse().getContentAsString());
-        String accessToken = regJson.get("accessToken").asText();
-        Cookie refreshCookie = regResult.getResponse().getCookie(AuthController.REFRESH_COOKIE_NAME);
+        JsonNode json = objectMapper.readTree(guestRes.getResponse().getContentAsString());
+        String token = json.get("accessToken").asText();
+        Cookie refreshCookie = guestRes.getResponse().getCookie(AuthController.REFRESH_COOKIE_NAME);
         assertThat(refreshCookie).isNotNull();
 
-        // Duplicate username rejected
-        mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload))
-                .andExpect(status().isConflict());
-
-        // /me succeeds with valid JWT
+        // /me succeeds with valid session token
         mockMvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + accessToken))
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("player_one"))
+                .andExpect(jsonPath("$.displayName").value("Quick Tester"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
-        // /me rejects bogus token
+        // Player can rename themselves anytime
+        mockMvc.perform(patch("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"Jayesh King\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Jayesh King"));
+
+        // Invalid token rejected
         mockMvc.perform(get("/api/v1/auth/me")
                         .header("Authorization", "Bearer invalid.jwt.token"))
                 .andExpect(status().isUnauthorized());
@@ -81,32 +76,5 @@ class AuthIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/refresh")
                         .cookie(refreshCookie))
                 .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void guestSessionWorksWithoutLoginWhenAuthDisabled() throws Exception {
-        MvcResult guestRes = mockMvc.perform(post("/api/v1/auth/guest")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\":\"Quick Tester\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.user.displayName").value("Quick Tester"))
-                .andReturn();
-
-        String token = objectMapper.readTree(guestRes.getResponse().getContentAsString())
-                .get("accessToken").asText();
-
-        mockMvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.displayName").value("Quick Tester"));
-
-        // Player can rename themselves anytime
-        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\":\"Jayesh King\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.displayName").value("Jayesh King"));
     }
 }

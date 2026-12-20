@@ -54,24 +54,6 @@ public class AuthController {
                 .body(issued.response());
     }
 
-    @PostMapping("/register")
-    public ResponseEntity<AuthDtos.AuthResponse> register(@Valid @RequestBody AuthDtos.RegisterRequest request) {
-        AuthService.IssuedAuth issued = authService.register(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .header(HttpHeaders.SET_COOKIE, buildRefreshCookie(issued.rawRefreshToken(),
-                        Duration.ofMillis(jwtService.getRefreshExpirationMs())).toString())
-                .body(issued.response());
-    }
-
-    @PostMapping("/login")
-    public ResponseEntity<AuthDtos.AuthResponse> login(@Valid @RequestBody AuthDtos.LoginRequest request) {
-        AuthService.IssuedAuth issued = authService.login(request);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, buildRefreshCookie(issued.rawRefreshToken(),
-                        Duration.ofMillis(jwtService.getRefreshExpirationMs())).toString())
-                .body(issued.response());
-    }
-
     @PostMapping("/refresh")
     public ResponseEntity<AuthDtos.AuthResponse> refresh(
             HttpServletRequest request,
@@ -86,15 +68,6 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, buildRefreshCookie(issued.rawRefreshToken(),
                         Duration.ofMillis(jwtService.getRefreshExpirationMs())).toString())
                 .body(issued.response());
-    }
-
-    @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout(HttpServletRequest request) {
-        String rawToken = extractRefreshCookie(request);
-        authService.logout(rawToken);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, buildRefreshCookie("", Duration.ZERO).toString())
-                .body(Map.of("message", "Signed out successfully."));
     }
 
     @GetMapping("/me")
@@ -126,7 +99,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(cookieSecure)
                 .sameSite(cookieSameSite)
-                .path("/api/v1/auth")
+                .path("/")
                 .maxAge(maxAge)
                 .build();
     }

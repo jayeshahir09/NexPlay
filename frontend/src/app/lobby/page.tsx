@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bot,
@@ -139,55 +138,25 @@ export default function LobbyPage() {
   }
 
   if (!user) {
-    if (!publicEnv.authEnabled) {
-      return (
-        <main className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-lg items-center px-4 py-12">
-          <div className="w-full rounded-2xl border border-amber-700/60 bg-slate-950/80 p-8 text-center shadow-2xl">
-            <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" />
-            <h1 className="mt-3 text-xl font-bold text-white">
-              Backend Server Offline
-            </h1>
-            <p className="mt-2 text-sm text-slate-400">
-              Start Spring Boot on{" "}
-              <code className="font-mono text-emerald-300">{publicEnv.apiUrl}</code>{" "}
-              to enter automatically as a guest player (no login required).
-            </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="mt-5 cursor-pointer rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-300"
-            >
-              Retry Connection
-            </button>
-          </div>
-        </main>
-      );
-    }
     return (
       <main className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-lg items-center px-4 py-12">
-        <div className="w-full rounded-2xl border border-emerald-800/70 bg-slate-950/80 p-8 text-center shadow-2xl">
+        <div className="w-full rounded-2xl border border-amber-700/60 bg-slate-950/80 p-8 text-center shadow-2xl">
           <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" />
-          <h1 className="mt-3 text-2xl font-bold text-white">
-            Sign in to enter the Lobby
+          <h1 className="mt-3 text-xl font-bold text-white">
+            Backend Server Offline
           </h1>
           <p className="mt-2 text-sm text-slate-400">
-            Create rooms, invite three friends, or jump straight into a live
-            match against smart bots.
+            Unable to reach the game server at{" "}
+            <code className="font-mono text-emerald-300">{publicEnv.apiUrl}</code>.
+            Please try again in a moment.
           </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              href="/login"
-              className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-300"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-xl border border-emerald-600/60 bg-emerald-950/60 px-5 py-2.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-900/60"
-            >
-              Create Account
-            </Link>
-          </div>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-5 cursor-pointer rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-300"
+          >
+            Retry Connection
+          </button>
         </div>
       </main>
     );

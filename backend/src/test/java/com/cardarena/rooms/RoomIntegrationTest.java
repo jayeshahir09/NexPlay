@@ -25,16 +25,13 @@ class RoomIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
 
-    private String registerAndGetToken(String suffix) throws Exception {
+    private String createPlayerToken(String suffix) throws Exception {
         String body = """
                 {
-                  "username": "roomu_%s",
-                  "email": "roomu_%s@example.com",
-                  "password": "Password123!",
                   "displayName": "User %s"
                 }
-                """.formatted(suffix, suffix, suffix);
-        MvcResult res = mockMvc.perform(post("/api/v1/auth/register")
+                """.formatted(suffix);
+        MvcResult res = mockMvc.perform(post("/api/v1/auth/guest")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -44,11 +41,11 @@ class RoomIntegrationTest {
 
     @Test
     void enforcesFourPlayerCapAndPrivateHandsOnStart() throws Exception {
-        String t1 = registerAndGetToken("a");
-        String t2 = registerAndGetToken("b");
-        String t3 = registerAndGetToken("c");
-        String t4 = registerAndGetToken("d");
-        String t5 = registerAndGetToken("e");
+        String t1 = createPlayerToken("a");
+        String t2 = createPlayerToken("b");
+        String t3 = createPlayerToken("c");
+        String t4 = createPlayerToken("d");
+        String t5 = createPlayerToken("e");
 
         MvcResult createRes = mockMvc.perform(post("/api/v1/rooms")
                         .header("Authorization", "Bearer " + t1)
@@ -115,7 +112,7 @@ class RoomIntegrationTest {
 
     @Test
     void createsAndStartsSixPlayerMindiRoomWithSixteenCardHands() throws Exception {
-        String host = registerAndGetToken("sixhost");
+        String host = createPlayerToken("sixhost");
         MvcResult createRes = mockMvc.perform(post("/api/v1/rooms")
                         .header("Authorization", "Bearer " + host)
                         .contentType(MediaType.APPLICATION_JSON)

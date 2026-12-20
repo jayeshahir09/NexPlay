@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 import { apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
-import { publicEnv } from "@/lib/env";
 import type { AuthResponse, UserProfile } from "@/lib/types";
 import { NameSetupModal } from "./NameSetupModal";
 
@@ -18,14 +17,6 @@ const DISPLAY_NAME_KEY = "ca_display_name";
 interface AuthContextValue {
   user: UserProfile | null;
   loading: boolean;
-  login: (identifier: string, password: string) => Promise<void>;
-  register: (payload: {
-    username: string;
-    email: string;
-    password: string;
-    displayName?: string;
-  }) => Promise<void>;
-  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateDisplayName: (displayName: string) => Promise<void>;
   openNameModal: () => void;
@@ -50,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [nameModalOpen, setNameModalOpen] = useState(false);
   const [nameRequired, setNameRequired] = useState(false);
 
-  const ensureGuestSession = useCallback(async () => {
+  const ensurePlayerSession = useCallback(async () => {
     const savedName = readSavedName();
     const guest = await apiFetch<AuthResponse>(
       "/api/v1/auth/guest",
@@ -81,20 +72,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const profile = await apiFetch<UserProfile>("/api/v1/auth/me");
       setUser(profile);
     } catch {
-      if (!publicEnv.authEnabled) {
-        try {
-          await ensureGuestSession();
-          return;
-        } catch {
-          // ignore if backend is offline
-        }
+      try {
+        await ensurePlayerSession();
+        return;
+      } catch {
+        // ignore if backend is offline
       }
       setStoredToken(null);
       setUser(null);
     } finally {
       setLoading(false);
     }
-  }, [ensureGuestSession]);
+  }, [ensurePlayerSession]);
 
   useEffect(() => {
     let active = true;
@@ -111,45 +100,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (!active) return;
             setStoredToken(res.accessToken);
             setUser(res.user);
-            if (!publicEnv.authEnabled && !hasUserSetName()) {
-              setNameRequired(true);
-              setNameModalOpen(true);
-            }
-            return;
           } catch {
-            if (!publicEnv.authEnabled) {
-              await ensureGuestSession();
-              if (!active) return;
-              if (!hasUserSetName()) {
-                setNameRequired(true);
-                setNameModalOpen(true);
-              }
-              return;
-            }
-            throw new Error("Unauthenticated");
+            await ensurePlayerSession();
+            if (!active) return;
           }
+        } else {
+          const profile = await apiFetch<UserProfile>("/api/v1/auth/me");
+          if (!active) return;
+          setUser(profile);
         }
-        const profile = await apiFetch<UserProfile>("/api/v1/auth/me");
-        if (!active) return;
-        setUser(profile);
-        if (!publicEnv.authEnabled && !hasUserSetName()) {
+        if (!hasUserSetName()) {
           setNameRequired(true);
           setNameModalOpen(true);
         }
       } catch {
         if (!active) return;
-        if (!publicEnv.authEnabled) {
-          try {
-            await ensureGuestSession();
-            if (!active) return;
-            if (!hasUserSetName()) {
-              setNameRequired(true);
-              setNameModalOpen(true);
-            }
-            return;
-          } catch {
-            // backend offline
+        try {
+          await ensurePlayerSession();
+          if (!active) return;
+          if (!hasUserSetName()) {
+            setNameRequired(true);
+            setNameModalOpen(true);
           }
+          return;
+        } catch {
+          // backend offline
         }
         setStoredToken(null);
         setUser(null);
@@ -160,7 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [ensureGuestSession]);
+  }, [ensurePlayerSession]);
 
   const updateDisplayName = useCallback(
     async (rawName: string) => {
@@ -174,7 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({ displayName: cleaned }),
         });
         setUser(updated);
-      } else if (!publicEnv.authEnabled) {
+      } else {
         const guest = await apiFetch<AuthResponse>(
           "/api/v1/auth/guest",
           { method: "POST", body: JSON.stringify({ displayName: cleaned }) },
@@ -192,50 +167,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user]
   );
 
-  const login = useCallback(async (identifier: string, password: string) => {
-    const res = await apiFetch<AuthResponse>(
-      "/api/v1/auth/login",
-      {
-        method: "POST",
-        body: JSON.stringify({ identifier, password }),
-      },
-      false
-    );
-    setStoredToken(res.accessToken);
-    setUser(res.user);
-  }, []);
-
-  const register = useCallback(
-    async (payload: {
-      username: string;
-      email: string;
-      password: string;
-      displayName?: string;
-    }) => {
-      const res = await apiFetch<AuthResponse>(
-        "/api/v1/auth/register",
-        {
-          method: "POST",
-          body: JSON.stringify(payload),
-        },
-        false
-      );
-      setStoredToken(res.accessToken);
-      setUser(res.user);
-    },
-    []
-  );
-
-  const logout = useCallback(async () => {
-    try {
-      await apiFetch("/api/v1/auth/logout", { method: "POST" }, false);
-    } catch {
-      // ignore network error on logout
-    }
-    setStoredToken(null);
-    setUser(null);
-  }, []);
-
   const openNameModal = useCallback(() => {
     setNameRequired(false);
     setNameModalOpen(true);
@@ -246,9 +177,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         loading,
-        login,
-        register,
-        logout,
         refreshUser,
         updateDisplayName,
         openNameModal,
@@ -257,7 +185,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {children}
       <NameSetupModal
         open={nameModalOpen}
-        initialName={user?.displayName?.startsWith("Player ") && nameRequired ? "" : user?.displayName ?? ""}
+        initialName={
+          user?.displayName?.startsWith("Player ") && nameRequired
+            ? ""
+            : user?.displayName ?? ""
+        }
         required={nameRequired}
         onSave={updateDisplayName}
         onClose={() => setNameModalOpen(false)}
