@@ -18,7 +18,7 @@ export function Navbar() {
         isGameRoom ? "hidden sm:block land-header-hide" : ""
       }`}
     >
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+      <div className="mx-auto flex h-13 max-w-6xl items-center justify-between px-3 sm:h-14 sm:px-4">
         <Link
           href={user ? "/lobby" : "/"}
           className="flex items-center gap-2 font-bold tracking-tight text-slate-100"
@@ -31,7 +31,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
+        <nav className="flex items-center gap-0.5 sm:gap-2">
           <Link
             href="/lobby"
             className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:text-sm ${
@@ -83,7 +83,7 @@ export function Navbar() {
               >
                 {user.displayName.charAt(0).toUpperCase()}
               </span>
-              <span className="max-w-[96px] truncate text-xs font-medium text-emerald-100">
+              <span className="max-w-[74px] truncate text-xs font-medium text-emerald-100 sm:max-w-[110px]">
                 {user.displayName}
               </span>
               <Pencil className="h-3 w-3 text-amber-300/80" />

@@ -42,7 +42,12 @@ export default function HomePage() {
         </div>
 
         {/* Hero Visual Felt Table Card Fan */}
-        <div className="felt-table relative mx-auto flex aspect-[4/3] w-full max-w-md flex-col items-center justify-center rounded-[2.5rem] p-6">
+        <div className="relative mx-auto w-full max-w-md">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-4 rounded-[3rem] bg-radial from-amber-400/18 via-emerald-500/10 to-transparent blur-2xl"
+          />
+          <div className="felt-table relative flex aspect-[4/3] w-full flex-col items-center justify-center rounded-[2.5rem] p-6">
           <div className="flex items-center justify-center -space-x-6 sm:-space-x-5">
             <PlayingCard
               code="SA"
@@ -66,21 +71,22 @@ export default function HomePage() {
               className="rotate-12 transform transition hover:z-20 hover:-translate-y-4"
             />
           </div>
-          <p className="mt-6 rounded-full border border-emerald-300/30 bg-slate-950/60 px-4 py-1 text-xs font-medium text-emerald-200 backdrop-blur">
+          <p className="mt-6 rounded-full border border-emerald-300/30 bg-slate-950/65 px-4 py-1 text-xs font-medium text-emerald-200 backdrop-blur">
             Server-Authoritative · Zero Card Leaks
           </p>
+          </div>
         </div>
       </section>
 
       {/* Two Games Showcase */}
       <section className="mt-16 grid gap-5 md:grid-cols-2">
-        <div className="rounded-2xl border border-emerald-800/70 bg-slate-950/65 p-6 backdrop-blur">
+        <div className="glass-panel rounded-2xl border border-emerald-700/60 border-t-2 border-t-emerald-400/80 p-6 backdrop-blur transition hover:-translate-y-0.5 hover:border-emerald-500/80">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold text-emerald-300">
               Mindi (Dehla Pakad)
             </h2>
             <span className="rounded-full bg-emerald-900/80 px-2.5 py-0.5 text-xs font-medium text-emerald-200">
-              2v2 Partnerships
+              4 / 6 / 8P Teams
             </span>
           </div>
           <p className="mt-2 text-sm text-slate-300">
@@ -100,7 +106,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-amber-800/60 bg-slate-950/65 p-6 backdrop-blur">
+        <div className="glass-panel rounded-2xl border border-amber-700/55 border-t-2 border-t-amber-400/80 p-6 backdrop-blur transition hover:-translate-y-0.5 hover:border-amber-500/80">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold text-amber-300">
               Kali Tiddi
@@ -129,28 +135,28 @@ export default function HomePage() {
         {[
           {
             icon: Users,
-            title: "4-Player Rooms",
-            desc: "6-character invite codes, strict 4-seat enforcement, and optional AI bot fill.",
+            title: "4–8 Player Rooms",
+            desc: "6-character invite codes, even-only Mindi teams, live Mic & Speaker, and instant AI bot fill.",
           },
           {
             icon: Zap,
             title: "Live WebSockets",
-            desc: "STOMP heartbeats, instant turn sync, and seamless page-refresh reconnection.",
+            desc: "15s turn timer, instant turn sync, dealing animations, and seamless page-refresh reconnect.",
           },
           {
             icon: ShieldCheck,
-            title: "Fair & Secure",
-            desc: "BCrypt auth, rotating refresh tokens, private per-player card queues.",
+            title: "Zero Login · Private Hands",
+            desc: "Persistent device key keeps your name, history & stats safe with isolated card queues.",
           },
           {
             icon: Smartphone,
-            title: "Mobile First",
-            desc: "Auto-sorted hands with alternating suit colors built for thumbs and desktops.",
+            title: "Portrait & Landscape",
+            desc: "Zero-overlap cards, full-screen play, and a 3-column widescreen table built for phones.",
           },
         ].map(({ icon: Icon, title, desc }) => (
           <div
             key={title}
-            className="rounded-xl border border-slate-800/80 bg-slate-950/50 p-4"
+            className="rounded-xl border border-slate-800/80 bg-slate-950/60 p-4 transition hover:border-emerald-700/70 hover:bg-slate-950/80"
           >
             <Icon className="h-5 w-5 text-amber-400" />
             <h3 className="mt-2.5 text-sm font-semibold text-white">{title}</h3>

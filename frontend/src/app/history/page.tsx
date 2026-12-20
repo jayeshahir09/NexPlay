@@ -61,7 +61,7 @@ export default function HistoryPage() {
   }, [user, authLoading, filter]);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+    <main className="mx-auto max-w-5xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-4 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white sm:text-3xl">
@@ -102,8 +102,8 @@ export default function HistoryPage() {
 
       {/* Personal Stats Banner */}
       {user && stats && (
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-emerald-800/60 bg-slate-950/70 p-4">
+        <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          <div className="rounded-xl border border-emerald-800/60 bg-slate-950/75 p-3 sm:p-4">
             <p className="text-xs text-slate-400">Games Played</p>
             <p className="mt-1 text-2xl font-bold text-white">
               {stats.gamesPlayed}
@@ -112,7 +112,7 @@ export default function HistoryPage() {
               {stats.gamesWon}W – {stats.gamesLost}L
             </p>
           </div>
-          <div className="rounded-xl border border-emerald-800/60 bg-slate-950/70 p-4">
+          <div className="rounded-xl border border-emerald-800/60 bg-slate-950/75 p-3 sm:p-4">
             <p className="text-xs text-slate-400">Win Rate</p>
             <p className="mt-1 text-2xl font-bold text-emerald-300">
               {stats.winRate}%
@@ -121,7 +121,7 @@ export default function HistoryPage() {
               Total Score: {stats.totalPoints}
             </p>
           </div>
-          <div className="rounded-xl border border-amber-800/50 bg-slate-950/70 p-4">
+          <div className="rounded-xl border border-amber-800/50 bg-slate-950/75 p-3 sm:p-4">
             <p className="flex items-center gap-1 text-xs text-slate-400">
               <Award className="h-3.5 w-3.5 text-amber-400" />
               Mindi KOTs
@@ -133,7 +133,7 @@ export default function HistoryPage() {
               Mindi Wins: {stats.mindiWon}/{stats.mindiPlayed}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+          <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3 sm:p-4">
             <p className="flex items-center gap-1 text-xs text-slate-400">
               <Flame className="h-3.5 w-3.5 text-rose-400" />
               Streak
@@ -152,7 +152,7 @@ export default function HistoryPage() {
         !user ? (
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-10 text-center">
             <p className="text-sm text-slate-400">
-              Start the backend server to load your match history.
+              Unable to reach the game server. Please retry in a moment.
             </p>
           </div>
         ) : (
@@ -175,9 +175,14 @@ export default function HistoryPage() {
             </div>
 
             {loading ? (
-              <p className="py-10 text-center text-sm text-slate-400">
-                Loading matches...
-              </p>
+              <div className="space-y-3">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className="h-24 animate-pulse rounded-xl border border-slate-800/80 bg-slate-900/60"
+                  />
+                ))}
+              </div>
             ) : history.length === 0 ? (
               <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-10 text-center text-sm text-slate-400">
                 No completed matches yet. Finish a game from the{" "}
@@ -258,22 +263,38 @@ export default function HistoryPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
-                  {leaderboard.map((row) => (
-                    <tr key={row.username} className="hover:bg-slate-900/40">
+                  {leaderboard.map((row) => {
+                    const isSelf = Boolean(user && row.username === user.username);
+                    const medal =
+                      row.rank === 1 ? "🥇" : row.rank === 2 ? "🥈" : row.rank === 3 ? "🥉" : null;
+                    return (
+                    <tr
+                      key={row.username}
+                      className={
+                        isSelf
+                          ? "bg-emerald-950/55 ring-1 ring-inset ring-emerald-500/40"
+                          : "hover:bg-slate-900/40"
+                      }
+                    >
                       <td className="px-4 py-3 font-bold text-amber-300">
-                        #{row.rank}
+                        {medal ? `${medal} ` : ""}#{row.rank}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <span
-                            className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-slate-950"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-slate-950"
                             style={{ backgroundColor: row.avatarColor }}
                           >
                             {row.displayName.charAt(0).toUpperCase()}
                           </span>
                           <div>
-                            <p className="font-medium text-white">
+                            <p className="flex items-center gap-1.5 font-medium text-white">
                               {row.displayName}
+                              {isSelf && (
+                                <span className="rounded bg-emerald-500/25 px-1.5 py-0.5 text-[9px] font-black text-emerald-300">
+                                  YOU
+                                </span>
+                              )}
                             </p>
                             <p className="text-xs text-slate-500">
                               @{row.username}
@@ -294,7 +315,8 @@ export default function HistoryPage() {
                         {row.totalPoints}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

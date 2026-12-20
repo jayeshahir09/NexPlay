@@ -35,7 +35,7 @@ export function BackendStatus() {
     } catch {
       setState({
         status: "down",
-        message: "Backend unreachable (start Spring Boot on port 8080)",
+        message: "Server unreachable — wait ~30–60s if the free backend is waking up.",
       });
     }
   }

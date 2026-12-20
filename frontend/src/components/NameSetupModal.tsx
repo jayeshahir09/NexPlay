@@ -93,19 +93,27 @@ function NameSetupModalInner({
         )}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-          <input
-            type="text"
-            autoFocus
-            maxLength={24}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Enter your name (e.g. Jayesh)"
-            className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-white outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-          />
+          <div>
+            <input
+              type="text"
+              autoFocus
+              maxLength={24}
+              autoComplete="nickname"
+              enterKeyHint="done"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter your name (e.g. Jayesh)"
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-white outline-none transition focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
+            />
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Saved automatically on this device — no login needed.</span>
+              <span className="font-mono text-slate-500">{name.trim().length}/24</span>
+            </div>
+          </div>
           <button
             type="submit"
             disabled={saving || name.trim().length < 2}
-            className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 py-2.5 text-sm font-extrabold text-slate-950 shadow-lg transition hover:from-amber-300 hover:to-amber-400 disabled:opacity-50"
+            className="touch-manipulation w-full cursor-pointer rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 py-2.5 text-sm font-extrabold text-slate-950 shadow-lg transition active:scale-[0.99] hover:from-amber-300 hover:to-amber-400 disabled:opacity-50"
           >
             {saving ? "Saving..." : required ? "Save & Play" : "Save Name"}
           </button>

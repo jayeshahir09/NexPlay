@@ -107,9 +107,10 @@ export function PlayingCard({
     ink,
     borderStyle,
     selected ? "-translate-y-3 ring-2 ring-amber-400" : "",
-    highlight ? "ring-2 ring-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.55)]" : "",
+    highlight ? "ring-2 ring-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.58)]" : "",
+    playable ? "card-playable" : "",
     interactive
-      ? "cursor-pointer active:scale-95 active:-translate-y-1 sm:hover:-translate-y-3 sm:hover:shadow-[0_12px_24px_rgba(0,0,0,0.55)]"
+      ? "cursor-pointer active:scale-95 active:-translate-y-1 sm:hover:-translate-y-3 sm:hover:shadow-[0_14px_26px_rgba(0,0,0,0.58)]"
       : onClick
       ? "cursor-not-allowed"
       : "cursor-default",

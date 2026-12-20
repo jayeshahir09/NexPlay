@@ -1512,7 +1512,9 @@ function RoomPageContent() {
                 return (
                   <div
                     key={`${tc.seatIndex}-${tc.cardCode}-${idx}`}
-                    className="relative flex flex-col items-center"
+                    className={`relative flex flex-col items-center transition-transform duration-200 ${
+                      isWinCard ? "z-10 scale-[1.06]" : ""
+                    }`}
                   >
                     <div className="relative">
                       <PlayingCard
@@ -1545,7 +1547,13 @@ function RoomPageContent() {
             </div>
           ) : (
             game.phase === "PLAYING" && (
-              <span className="rounded-full border border-emerald-300/30 bg-slate-950/60 px-4 py-1.5 text-xs font-bold text-emerald-100">
+              <span
+                className={`rounded-full border px-4 py-1.5 text-xs font-bold backdrop-blur ${
+                  isYourTurn
+                    ? "border-amber-300/80 bg-amber-400/20 text-amber-200 shadow-[0_0_20px_rgba(251,191,36,0.28)]"
+                    : "border-emerald-300/30 bg-slate-950/60 text-emerald-100"
+                }`}
+              >
                 {isYourTurn
                   ? "Your turn to lead Trick " + game.trickNumber + "!"
                   : `${seatsByIndex.get(game.currentTurnSeat)?.displayName ?? "Player"} leads Trick ${game.trickNumber}`}
@@ -1937,7 +1945,13 @@ function RoomPageContent() {
           </div>
 
           {/* High-Visibility Self Score Bar (tap name to rename anytime!) */}
-          <div className="land-self-bar flex items-center justify-between gap-1.5 rounded-xl border border-emerald-500/35 bg-slate-950/80 px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs">
+          <div
+            className={`land-self-bar flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] transition sm:px-3 sm:py-1.5 sm:text-xs ${
+              isYourTurn && !displayingCompletedTrick && !dealing
+                ? "border-amber-400/90 bg-amber-950/55 shadow-[0_0_16px_rgba(251,191,36,0.25)]"
+                : "border-emerald-500/35 bg-slate-950/80"
+            }`}
+          >
             <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <span
                 className={
@@ -2084,8 +2098,8 @@ function RoomPageContent() {
 
       {/* Game Over Modal */}
       {game.phase === "COMPLETED" && game.result && !displayingCompletedTrick && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border-2 border-amber-400/70 bg-slate-950 p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-4">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border-2 border-amber-400/75 bg-slate-950 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.85)] sm:p-6">
             <div className="text-center">
               <p className="text-xs font-extrabold uppercase tracking-widest text-amber-400">
                 {game.result.kot ? "LEGENDARY KOT SWEEP!" : "Match Complete"}
@@ -2270,8 +2284,14 @@ function OpponentBadge({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[10px] font-bold text-white sm:text-xs">
-            {seat?.displayName ?? `Seat ${seatIndex + 1}`}
+          <p className="flex items-center gap-1 truncate text-[10px] font-bold text-white sm:text-xs">
+            {isTurn && (
+              <span
+                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300 animate-ping"
+                aria-hidden
+              />
+            )}
+            <span className="truncate">{seat?.displayName ?? `Seat ${seatIndex + 1}`}</span>
           </p>
           <div className="mt-0.5 flex flex-wrap items-center gap-0.5 text-[9px] sm:gap-1 sm:text-[10px]">
             <span className="rounded bg-slate-800 px-1 py-0.5 font-semibold leading-none text-slate-200">

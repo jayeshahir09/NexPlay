@@ -163,9 +163,9 @@ export default function LobbyPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+    <main className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-4 sm:py-8">
       {/* Header + Stats Strip */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-800/60 bg-slate-950/70 p-5 backdrop-blur">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-800/60 bg-slate-950/75 p-4 backdrop-blur sm:gap-4 sm:p-5">
         <div>
           <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white sm:text-2xl">
             <span>
@@ -218,7 +218,7 @@ export default function LobbyPage() {
           type="button"
           disabled={busy}
           onClick={() => handleCreateRoom(true, "MINDI")}
-          className="flex cursor-pointer items-center justify-between rounded-2xl border border-emerald-600/60 bg-gradient-to-r from-emerald-900/80 to-emerald-950/90 p-5 text-left transition hover:border-emerald-400 disabled:opacity-60"
+          className="touch-manipulation flex cursor-pointer items-center justify-between rounded-2xl border border-emerald-600/60 bg-gradient-to-r from-emerald-900/80 to-emerald-950/90 p-4 text-left transition active:scale-[0.99] hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-950/50 disabled:opacity-60 sm:p-5"
         >
           <div>
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-300">
@@ -239,7 +239,7 @@ export default function LobbyPage() {
           type="button"
           disabled={busy}
           onClick={() => handleCreateRoom(true, "BLACK_THREE")}
-          className="flex cursor-pointer items-center justify-between rounded-2xl border border-amber-600/50 bg-gradient-to-r from-amber-950/70 to-slate-950/90 p-5 text-left transition hover:border-amber-400 disabled:opacity-60"
+          className="touch-manipulation flex cursor-pointer items-center justify-between rounded-2xl border border-amber-600/50 bg-gradient-to-r from-amber-950/70 to-slate-950/90 p-4 text-left transition active:scale-[0.99] hover:border-amber-400 hover:shadow-lg hover:shadow-amber-950/40 disabled:opacity-60 sm:p-5"
         >
           <div>
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-300">
@@ -260,7 +260,7 @@ export default function LobbyPage() {
       {/* Main Grid: Create Room + Join + Open Rooms */}
       <section className="grid gap-6 lg:grid-cols-5">
         {/* Create Room */}
-        <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-950/75 p-5 lg:col-span-2">
+        <div className="glass-panel space-y-4 rounded-2xl border border-slate-800/90 border-t-2 border-t-amber-400/70 p-5 lg:col-span-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-white">
             <Plus className="h-5 w-5 text-amber-400" />
             Create Multiplayer Room
@@ -376,9 +376,11 @@ export default function LobbyPage() {
                 type="text"
                 maxLength={8}
                 value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                onChange={(e) =>
+                  setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+                }
                 placeholder="ARENA7"
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-sm tracking-widest text-white uppercase outline-none focus:border-emerald-400"
+                className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-sm tracking-widest text-white uppercase outline-none transition focus:border-emerald-400"
               />
               <button
                 type="submit"
@@ -392,7 +394,7 @@ export default function LobbyPage() {
         </div>
 
         {/* Public Rooms List */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-950/75 p-5 lg:col-span-3">
+        <div className="glass-panel rounded-2xl border border-slate-800/90 border-t-2 border-t-emerald-400/70 p-5 lg:col-span-3">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-bold text-white">
               <Users className="h-5 w-5 text-emerald-400" />
@@ -409,9 +411,14 @@ export default function LobbyPage() {
           </div>
 
           {loadingRooms ? (
-            <p className="py-12 text-center text-sm text-slate-400">
-              Loading rooms...
-            </p>
+            <div className="space-y-2.5">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-16 animate-pulse rounded-xl border border-slate-800/80 bg-slate-900/60"
+                />
+              ))}
+            </div>
           ) : rooms.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-800 py-12 text-center text-sm text-slate-400">
               No public waiting rooms right now. Create one or start an instant
@@ -433,8 +440,13 @@ export default function LobbyPage() {
                         {formatGameType(r.gameType)} · {formatVariant(r.variant)}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      Host: {r.hostDisplayName} · {r.playerCount}/{r.maxPlayers || 4} seated
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+                      <span>Host: {r.hostDisplayName}</span>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1 font-medium text-emerald-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        {r.playerCount}/{r.maxPlayers || 4} seated
+                      </span>
                     </p>
                   </div>
                   <button

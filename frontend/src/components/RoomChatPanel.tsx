@@ -14,7 +14,7 @@ interface RoomChatPanelProps {
   onSend: (text: string) => void;
 }
 
-const QUICK_REACTIONS = ["🔥", "😂", "👏", "😱", "GG!"];
+const QUICK_REACTIONS = ["🔥", "😂", "👏", "😱", "GG!", "Nice!"];
 
 export function RoomChatPanel({
   messages,
@@ -130,13 +130,13 @@ export function RoomChatPanel({
           </div>
 
           {/* Quick Reactions */}
-          <div className="flex items-center gap-1 border-t border-slate-800/80 px-2.5 pt-2">
+          <div className="flex flex-wrap items-center gap-1 border-t border-slate-800/80 px-2.5 pt-2">
             {QUICK_REACTIONS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 onClick={() => submit(emoji)}
-                className="cursor-pointer rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] transition hover:border-amber-400 hover:bg-slate-800"
+                className="touch-manipulation cursor-pointer rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium transition active:scale-95 hover:border-amber-400 hover:bg-slate-800"
               >
                 {emoji}
               </button>
@@ -149,7 +149,7 @@ export function RoomChatPanel({
               e.preventDefault();
               submit(draft);
             }}
-            className="flex items-center gap-2 p-2.5"
+            className="flex items-center gap-2 px-2.5 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
           >
             <input
               type="text"

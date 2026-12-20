@@ -113,9 +113,16 @@ export default function RulesPage() {
             remains secret until the card is played!
           </li>
           <li>
-            <strong>Scoring:</strong> The bidder + partner win if their combined
-            captured points are <strong>≥ the bid</strong>. Otherwise the
-            defenders win.
+            <strong>Scoring:</strong> Points stay <strong>individual per player</strong>{" "}
+            until the hidden Bheru (partner card) is revealed. Once revealed,
+            the bidder + partner team wins if their combined points are{" "}
+            <strong>≥ the bid</strong>; otherwise the defenders win.
+          </li>
+          <li>
+            <strong>Double-Deck Tie &amp; Turn Timer:</strong> When two identical
+            cards are played in the same trick (5–8P double deck), the{" "}
+            <strong>card played later wins</strong>. Every turn has a{" "}
+            <strong>15-second timer</strong> with automatic fallback play if time runs out.
           </li>
         </ul>
       </section>
