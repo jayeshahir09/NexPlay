@@ -959,48 +959,57 @@ function RoomPageContent() {
 
   const partnerSeatsSet = new Set(game.blackThree?.revealedPartnerSeats ?? []);
 
-  // Oval seat coordinates (Teen Patti / Poker style) for horizontal phone mode
+  // True symmetrical clockwise oval seat positions (Teen Patti / Poker style).
+  // Viewer sits at 6 o'clock (bottom). In 4P & 8P Mindi, EVERY same-team player sits
+  // geometrically 180° opposite their partner (A across A, B across B)!
+  // In 6P alternating teams (A-B-A-B-A-B), seats alternate cleanly around the oval.
   const getOvalSeatPosition = (index: number, total: number): { left: string; top: string } => {
     const presets: Record<number, { left: string; top: string }[]> = {
       1: [{ left: "50%", top: "17%" }],
       2: [
-        { left: "10%", top: "55%" },
-        { left: "90%", top: "55%" },
+        { left: "11%", top: "54%" },
+        { left: "89%", top: "54%" },
       ],
+      // 4P: YOU(6, A) <-> index 1(12, A); index 0(9, B) <-> index 2(3, B)
       3: [
-        { left: "9%", top: "55%" },
-        { left: "50%", top: "16%" },
-        { left: "91%", top: "55%" },
+        { left: "10%", top: "54%" },
+        { left: "50%", top: "15%" },
+        { left: "90%", top: "54%" },
       ],
+      // 5P
       4: [
-        { left: "9%", top: "58%" },
+        { left: "10%", top: "58%" },
         { left: "28%", top: "17%" },
         { left: "72%", top: "17%" },
-        { left: "91%", top: "58%" },
+        { left: "90%", top: "58%" },
       ],
+      // 6P: alternating A-B-A-B-A-B evenly around the oval
       5: [
-        { left: "9%", top: "60%" },
-        { left: "23%", top: "19%" },
-        { left: "50%", top: "14%" },
-        { left: "77%", top: "19%" },
-        { left: "91%", top: "60%" },
+        { left: "10%", top: "62%" },
+        { left: "22%", top: "19%" },
+        { left: "50%", top: "13%" },
+        { left: "78%", top: "19%" },
+        { left: "90%", top: "62%" },
       ],
+      // 7P
       6: [
-        { left: "8%", top: "66%" },
-        { left: "14%", top: "25%" },
+        { left: "10%", top: "66%" },
+        { left: "15%", top: "24%" },
         { left: "36%", top: "14%" },
         { left: "64%", top: "14%" },
-        { left: "86%", top: "25%" },
-        { left: "92%", top: "66%" },
+        { left: "85%", top: "24%" },
+        { left: "90%", top: "66%" },
       ],
+      // 8P: YOU(6, A) <-> index 3(12, A); index 1(9, A) <-> index 5(3, A);
+      //     index 0(7:30, B) <-> index 4(1:30, B); index 2(10:30, B) <-> index 6(4:30, B)
       7: [
-        { left: "8%", top: "68%" },
-        { left: "12%", top: "26%" },
-        { left: "31%", top: "14%" },
+        { left: "10%", top: "74%" },
+        { left: "9%", top: "42%" },
+        { left: "27%", top: "15%" },
         { left: "50%", top: "12%" },
-        { left: "69%", top: "14%" },
-        { left: "88%", top: "26%" },
-        { left: "92%", top: "68%" },
+        { left: "73%", top: "15%" },
+        { left: "91%", top: "42%" },
+        { left: "90%", top: "74%" },
       ],
     };
     const arr = presets[total] ?? presets[3];
@@ -1050,7 +1059,7 @@ function RoomPageContent() {
             </div>
           )}
 
-          {/* Circular Avatar Pod */}
+          {/* Circular Avatar Pod (emerald ring = Ally, rose ring = Opp, gold halo = Active Turn) */}
           <div
             className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-sm font-black text-slate-950 shadow-[0_6px_18px_rgba(0,0,0,0.65)] transition ${
               isTurn
@@ -1058,7 +1067,9 @@ function RoomPageContent() {
                 : isSpeaking
                 ? "ring-[3px] ring-emerald-400 shadow-[0_0_16px_rgba(16,185,129,0.8)]"
                 : isPartner
-                ? "ring-2 ring-emerald-400/70"
+                ? "ring-[2.5px] ring-emerald-400/90"
+                : teamMode
+                ? "ring-[2px] ring-rose-400/75"
                 : "ring-2 ring-amber-200/35"
             }`}
             style={{ backgroundColor: seat?.avatarColor ?? "#64748b" }}
@@ -1079,8 +1090,13 @@ function RoomPageContent() {
               </span>
             )}
             {isPartner && !isTurn && (
-              <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-emerald-500 px-1 py-[1px] text-[7px] font-black leading-none text-slate-950 shadow">
+              <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-emerald-400 px-1.5 py-[1px] text-[7px] font-black leading-none text-slate-950 shadow">
                 ALLY
+              </span>
+            )}
+            {teamMode && !isPartner && !isTurn && (
+              <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-rose-500 px-1.5 py-[1px] text-[7px] font-black leading-none text-white shadow">
+                OPP
               </span>
             )}
             {isBidder && !isTurn && (
@@ -1101,6 +1117,10 @@ function RoomPageContent() {
           className={`z-20 -mt-1.5 flex max-w-[104px] flex-col items-center rounded-full border px-2 py-[2px] shadow-lg backdrop-blur ${
             isTurn
               ? "border-amber-400 bg-slate-950/95"
+              : isPartner
+              ? "border-emerald-400/75 bg-emerald-950/90"
+              : teamMode
+              ? "border-rose-400/60 bg-slate-950/90"
               : "border-emerald-300/30 bg-slate-950/88"
           }`}
         >
@@ -2081,19 +2101,38 @@ function RoomPageContent() {
             className={`land-self-bar flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] transition sm:px-3 sm:py-1.5 sm:text-xs ${
               isYourTurn && !displayingCompletedTrick && !dealing
                 ? "border-amber-400/90 bg-amber-950/55 shadow-[0_0_16px_rgba(251,191,36,0.25)]"
+                : teamMode
+                ? "border-emerald-400/65 bg-emerald-950/75"
                 : "border-emerald-500/35 bg-slate-950/80"
             }`}
           >
             <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <span
-                className={
+                className={`relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-black text-slate-950 sm:h-6 sm:w-6 sm:text-[10px] ${
                   voice.speakingPeers[user.username]
-                    ? "inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400 ring-2 ring-emerald-400/60"
-                    : voice.micEnabled
-                    ? "inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-rose-400"
-                    : "inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-slate-600"
-                }
-              />
+                    ? "ring-2 ring-emerald-400"
+                    : isYourTurn
+                    ? "ring-2 ring-amber-400"
+                    : teamMode
+                    ? "ring-2 ring-emerald-400/80"
+                    : "ring-1 ring-amber-200/40"
+                }`}
+                style={{
+                  backgroundColor:
+                    seatsByIndex.get(viewerSeat)?.avatarColor ??
+                    user.avatarColor ??
+                    "#10b981",
+                }}
+              >
+                {(
+                  seatsByIndex.get(viewerSeat)?.displayName ?? user.displayName
+                )
+                  .charAt(0)
+                  .toUpperCase()}
+                {voice.micEnabled && (
+                  <span className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-slate-950" />
+                )}
+              </span>
               <button
                 type="button"
                 onClick={openNameModal}
