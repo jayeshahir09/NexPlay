@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: card-arena-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+
+app:
+  version: 1.0.0
+  auth:
+    # Temporary toggle: when false, players enter automatically as guests (no login/signup screen).
+    # Set AUTH_ENABLED=true to restore full login & registration.
+    enabled: ${AUTH_ENABLED:false}
+  cors:
+    allowed-origins: ${FRONTEND_ORIGIN:http://localhost:3000}
+  jwt:
+    secret: ${JWT_SECRET:dev_only_secret_replace_with_64_plus_random_chars_for_staging_and_prod_123456}
+    access-expiration-ms: ${JWT_ACCESS_TOKEN_EXPIRATION:900000}
+    refresh-expiration-ms: ${JWT_REFRESH_TOKEN_EXPIRATION:604800000}
+    cookie-secure: ${COOKIE_SECURE:false}
+    cookie-same-site: ${COOKIE_SAME_SITE:Lax}
+    validate-secret: false
+  rooms:
+    reconnect-grace-seconds: 120
