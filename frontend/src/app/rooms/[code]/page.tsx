@@ -1008,7 +1008,18 @@ function RoomPageContent() {
       }`}
     >
       {/* Compact Top HUD (Single ultra-slim row on mobile portrait AND landscape!) */}
-      <div className="land-hud flex shrink-0 items-center justify-between gap-1 rounded-xl border border-emerald-700/60 bg-slate-950/90 px-2 py-1 text-[11px] backdrop-blur sm:flex-wrap sm:gap-2 sm:rounded-2xl sm:px-3 sm:py-2 sm:text-xs">
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-[55]"
+          aria-hidden
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+      <div
+        className={`land-hud relative flex shrink-0 items-center justify-between gap-1 rounded-xl border border-emerald-700/60 bg-slate-950/90 px-2 py-1 text-[11px] backdrop-blur sm:flex-wrap sm:gap-2 sm:rounded-2xl sm:px-3 sm:py-2 sm:text-xs ${
+          menuOpen ? "z-[60]" : "z-30"
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
           <Link
             href="/lobby"
@@ -1113,15 +1124,16 @@ function RoomPageContent() {
             )}
           </button>
 
-          {/* Desktop inline tools */}
+          {/* Directly visible Full Screen button on mobile portrait, landscape, AND desktop */}
           <button
             type="button"
             onClick={fullscreen.toggleFullscreen}
             title={fullscreen.isFullscreen ? "Exit Full Screen" : "Play Full Screen"}
-            className={`land-hide hidden cursor-pointer rounded-lg border p-1.5 transition sm:inline-flex ${
+            aria-label={fullscreen.isFullscreen ? "Exit Full Screen" : "Play Full Screen"}
+            className={`touch-manipulation flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition sm:h-auto sm:w-auto sm:p-1.5 ${
               fullscreen.isFullscreen
                 ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                : "border-slate-700 bg-slate-900 text-emerald-300 hover:border-emerald-400 hover:text-white"
+                : "border-emerald-500/50 bg-slate-900 text-emerald-300 hover:border-emerald-400 hover:text-white"
             }`}
           >
             {fullscreen.isFullscreen ? (
@@ -1130,6 +1142,8 @@ function RoomPageContent() {
               <Maximize2 className="h-3.5 w-3.5" />
             )}
           </button>
+
+          {/* Desktop inline tools */}
           <button
             type="button"
             onClick={() => setShowLastTrick((v) => !v)}
@@ -1174,12 +1188,7 @@ function RoomPageContent() {
           </button>
 
           {menuOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setMenuOpen(false)}
-              />
-              <div className="absolute top-9 right-0 z-50 w-48 space-y-1 rounded-2xl border border-emerald-600/60 bg-slate-950/98 p-2 text-xs shadow-2xl backdrop-blur">
+            <div className="absolute top-9 right-0 z-[70] w-48 space-y-1 rounded-2xl border border-emerald-500/70 bg-slate-950 p-2 text-xs shadow-[0_16px_48px_rgba(0,0,0,0.85)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -1271,7 +1280,6 @@ function RoomPageContent() {
                   <ConnectionBadge status={connStatus} />
                 </div>
               </div>
-            </>
           )}
 
           <span className="land-hide hidden sm:inline-flex">
