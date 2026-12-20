@@ -47,11 +47,22 @@ public class AuthController {
             @RequestBody(required = false) Map<String, String> body
     ) {
         String displayName = body != null ? body.get("displayName") : null;
-        AuthService.IssuedAuth issued = authService.createGuestSession(displayName, resolveClientIp(request));
+        String deviceId = body != null ? body.get("deviceId") : null;
+        AuthService.IssuedAuth issued = authService.createGuestSession(displayName, deviceId, resolveClientIp(request));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .header(HttpHeaders.SET_COOKIE, buildRefreshCookie(issued.rawRefreshToken(),
                         Duration.ofMillis(jwtService.getRefreshExpirationMs())).toString())
                 .body(issued.response());
+    }
+
+    @PostMapping("/device")
+    public ResponseEntity<Map<String, Boolean>> bindDevice(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestBody Map<String, String> body
+    ) {
+        String deviceId = body != null ? body.get("deviceId") : null;
+        authService.bindDeviceKeyIfUnset(user.id(), deviceId);
+        return ResponseEntity.ok(Map.of("bound", true));
     }
 
     @PostMapping("/refresh")

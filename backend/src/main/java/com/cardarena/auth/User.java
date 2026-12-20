@@ -30,6 +30,9 @@ public class User {
     @Column(name = "avatar_color", nullable = false, length = 16)
     private String avatarColor = "#10b981";
 
+    @Column(name = "device_id_hash", unique = true, length = 64)
+    private String deviceIdHash;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -58,11 +61,17 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public String getRole() { return role; }
     public String getAvatarColor() { return avatarColor; }
+    public String getDeviceIdHash() { return deviceIdHash; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setDeviceIdHash(String deviceIdHash) {
+        this.deviceIdHash = deviceIdHash;
         this.updatedAt = Instant.now();
     }
 }

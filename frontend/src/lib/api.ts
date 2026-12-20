@@ -1,3 +1,4 @@
+import { getOrCreateDeviceId, getSavedDisplayName } from "./deviceId";
 import { publicEnv } from "./env";
 import type { AuthResponse } from "./types";
 
@@ -30,23 +31,55 @@ export function setStoredToken(token: string | null) {
 
 let refreshPromise: Promise<string | null> | null = null;
 
+async function restoreSessionByDeviceKey(): Promise<string | null> {
+  const deviceId = getOrCreateDeviceId();
+  if (!deviceId) return null;
+  const savedName = getSavedDisplayName();
+  const payload: Record<string, string> = { deviceId };
+  if (savedName) {
+    payload.displayName = savedName;
+  }
+  const res = await fetch(`${publicEnv.apiUrl}/api/v1/auth/guest`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    return null;
+  }
+  const data = (await res.json()) as AuthResponse;
+  setStoredToken(data.accessToken);
+  return data.accessToken;
+}
+
 async function tryRefreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
     try {
+      // First try cookie refresh; if third-party cookies are blocked (iOS Safari, etc.),
+      // seamlessly resume the exact same player using the persistent ca_device_id key.
       const res = await fetch(`${publicEnv.apiUrl}/api/v1/auth/refresh`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
       });
-      if (!res.ok) {
-        setStoredToken(null);
-        return null;
+      if (res.ok) {
+        const data = (await res.json()) as AuthResponse;
+        setStoredToken(data.accessToken);
+        return data.accessToken;
       }
-      const data = (await res.json()) as AuthResponse;
-      setStoredToken(data.accessToken);
-      return data.accessToken;
+      const resumed = await restoreSessionByDeviceKey();
+      if (resumed) return resumed;
+      setStoredToken(null);
+      return null;
     } catch {
+      try {
+        const resumed = await restoreSessionByDeviceKey();
+        if (resumed) return resumed;
+      } catch {
+        // ignore network failure
+      }
       return null;
     } finally {
       refreshPromise = null;

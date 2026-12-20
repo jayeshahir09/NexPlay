@@ -8,11 +8,14 @@ import {
   useState,
 } from "react";
 import { apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
+import {
+  getOrCreateDeviceId,
+  getSavedDisplayName,
+  hasUserSetNameLocally,
+  saveDisplayNameLocally,
+} from "@/lib/deviceId";
 import type { AuthResponse, UserProfile } from "@/lib/types";
 import { NameSetupModal } from "./NameSetupModal";
-
-const NAME_SET_KEY = "ca_name_set";
-const DISPLAY_NAME_KEY = "ca_display_name";
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -24,15 +27,10 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function readSavedName(): string | undefined {
-  if (typeof window === "undefined") return undefined;
-  const val = window.localStorage.getItem(DISPLAY_NAME_KEY)?.trim();
-  return val && val.length >= 2 ? val : undefined;
-}
-
-function hasUserSetName(): boolean {
-  if (typeof window === "undefined") return true;
-  return window.localStorage.getItem(NAME_SET_KEY) === "1";
+function syncLocalNameFromProfile(profile: UserProfile) {
+  if (profile.displayName && !profile.displayName.startsWith("Player ")) {
+    saveDisplayNameLocally(profile.displayName, true);
+  }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -42,35 +40,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [nameRequired, setNameRequired] = useState(false);
 
   const ensurePlayerSession = useCallback(async () => {
-    const savedName = readSavedName();
-    const guest = await apiFetch<AuthResponse>(
+    const deviceId = getOrCreateDeviceId();
+    const savedName = getSavedDisplayName();
+    const payload: Record<string, string> = {};
+    if (deviceId) payload.deviceId = deviceId;
+    if (savedName) payload.displayName = savedName;
+
+    const session = await apiFetch<AuthResponse>(
       "/api/v1/auth/guest",
       {
         method: "POST",
-        body: JSON.stringify(savedName ? { displayName: savedName } : {}),
+        body: JSON.stringify(payload),
       },
       false
     );
-    setStoredToken(guest.accessToken);
-    setUser(guest.user);
-    return guest.user;
+    setStoredToken(session.accessToken);
+    setUser(session.user);
+    syncLocalNameFromProfile(session.user);
+    return session.user;
+  }, []);
+
+  const bindDeviceToCurrentUser = useCallback(async () => {
+    const deviceId = getOrCreateDeviceId();
+    if (!deviceId) return;
+    try {
+      await apiFetch(
+        "/api/v1/auth/device",
+        {
+          method: "POST",
+          body: JSON.stringify({ deviceId }),
+        },
+        false
+      );
+    } catch {
+      // ignore if already bound or transient error
+    }
   }, []);
 
   const refreshUser = useCallback(async () => {
     try {
       const token = getStoredToken();
       if (!token) {
-        const res = await apiFetch<AuthResponse>(
-          "/api/v1/auth/refresh",
-          { method: "POST" },
-          false
-        );
-        setStoredToken(res.accessToken);
-        setUser(res.user);
+        await ensurePlayerSession();
         return;
       }
       const profile = await apiFetch<UserProfile>("/api/v1/auth/me");
       setUser(profile);
+      syncLocalNameFromProfile(profile);
     } catch {
       try {
         await ensurePlayerSession();
@@ -90,42 +106,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const token = getStoredToken();
-        if (!token) {
+        if (token) {
           try {
-            const res = await apiFetch<AuthResponse>(
-              "/api/v1/auth/refresh",
-              { method: "POST" },
-              false
-            );
+            const profile = await apiFetch<UserProfile>("/api/v1/auth/me");
             if (!active) return;
-            setStoredToken(res.accessToken);
-            setUser(res.user);
+            setUser(profile);
+            syncLocalNameFromProfile(profile);
+            // Seamlessly attach persistent ca_device_id to legacy token sessions
+            await bindDeviceToCurrentUser();
+            if (!active) return;
+            if (!hasUserSetNameLocally() && profile.displayName.startsWith("Player ")) {
+              setNameRequired(true);
+              setNameModalOpen(true);
+            }
+            return;
           } catch {
-            await ensurePlayerSession();
-            if (!active) return;
+            // Token expired or invalid -> fall through to persistent device key session
           }
-        } else {
-          const profile = await apiFetch<UserProfile>("/api/v1/auth/me");
-          if (!active) return;
-          setUser(profile);
         }
-        if (!hasUserSetName()) {
+
+        const profile = await ensurePlayerSession();
+        if (!active) return;
+        if (!hasUserSetNameLocally() && profile.displayName.startsWith("Player ")) {
           setNameRequired(true);
           setNameModalOpen(true);
         }
       } catch {
         if (!active) return;
-        try {
-          await ensurePlayerSession();
-          if (!active) return;
-          if (!hasUserSetName()) {
-            setNameRequired(true);
-            setNameModalOpen(true);
-          }
-          return;
-        } catch {
-          // backend offline
-        }
         setStoredToken(null);
         setUser(null);
       } finally {
@@ -135,7 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [ensurePlayerSession]);
+  }, [ensurePlayerSession, bindDeviceToCurrentUser]);
 
   const updateDisplayName = useCallback(
     async (rawName: string) => {
@@ -150,18 +157,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         setUser(updated);
       } else {
-        const guest = await apiFetch<AuthResponse>(
+        const deviceId = getOrCreateDeviceId();
+        const payload: Record<string, string> = { displayName: cleaned };
+        if (deviceId) payload.deviceId = deviceId;
+        const session = await apiFetch<AuthResponse>(
           "/api/v1/auth/guest",
-          { method: "POST", body: JSON.stringify({ displayName: cleaned }) },
+          { method: "POST", body: JSON.stringify(payload) },
           false
         );
-        setStoredToken(guest.accessToken);
-        setUser(guest.user);
+        setStoredToken(session.accessToken);
+        setUser(session.user);
       }
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(DISPLAY_NAME_KEY, cleaned);
-        window.localStorage.setItem(NAME_SET_KEY, "1");
-      }
+      saveDisplayNameLocally(cleaned, true);
       setNameRequired(false);
     },
     [user]
