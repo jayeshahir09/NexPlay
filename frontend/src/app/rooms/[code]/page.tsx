@@ -957,45 +957,179 @@ function RoomPageContent() {
     (_, i) => (viewerSeat + i + 1) % playerCount
   );
 
-  // Clockwise geographic split for widescreen landscape mobile (West | North | East)
-  const oppSides = (() => {
-    const n = opponentSeats.length;
-    if (n <= 3) {
-      return {
-        left: opponentSeats.slice(0, 1),
-        top: opponentSeats.slice(1, 2),
-        right: opponentSeats.slice(2, 3),
-      };
-    }
-    if (n === 4) {
-      return {
-        left: [opponentSeats[0]],
-        top: [opponentSeats[1], opponentSeats[2]],
-        right: [opponentSeats[3]],
-      };
-    }
-    if (n === 5) {
-      return {
-        left: [opponentSeats[0]],
-        top: [opponentSeats[1], opponentSeats[2], opponentSeats[3]],
-        right: [opponentSeats[4]],
-      };
-    }
-    if (n === 6) {
-      return {
-        left: [opponentSeats[0], opponentSeats[1]],
-        top: [opponentSeats[2], opponentSeats[3]],
-        right: [opponentSeats[4], opponentSeats[5]],
-      };
-    }
-    return {
-      left: opponentSeats.slice(0, 2),
-      top: opponentSeats.slice(2, n - 2),
-      right: opponentSeats.slice(n - 2),
-    };
-  })();
-
   const partnerSeatsSet = new Set(game.blackThree?.revealedPartnerSeats ?? []);
+
+  // Oval seat coordinates (Teen Patti / Poker style) for horizontal phone mode
+  const getOvalSeatPosition = (index: number, total: number): { left: string; top: string } => {
+    const presets: Record<number, { left: string; top: string }[]> = {
+      1: [{ left: "50%", top: "17%" }],
+      2: [
+        { left: "10%", top: "55%" },
+        { left: "90%", top: "55%" },
+      ],
+      3: [
+        { left: "9%", top: "55%" },
+        { left: "50%", top: "16%" },
+        { left: "91%", top: "55%" },
+      ],
+      4: [
+        { left: "9%", top: "58%" },
+        { left: "28%", top: "17%" },
+        { left: "72%", top: "17%" },
+        { left: "91%", top: "58%" },
+      ],
+      5: [
+        { left: "9%", top: "60%" },
+        { left: "23%", top: "19%" },
+        { left: "50%", top: "14%" },
+        { left: "77%", top: "19%" },
+        { left: "91%", top: "60%" },
+      ],
+      6: [
+        { left: "8%", top: "66%" },
+        { left: "14%", top: "25%" },
+        { left: "36%", top: "14%" },
+        { left: "64%", top: "14%" },
+        { left: "86%", top: "25%" },
+        { left: "92%", top: "66%" },
+      ],
+      7: [
+        { left: "8%", top: "68%" },
+        { left: "12%", top: "26%" },
+        { left: "31%", top: "14%" },
+        { left: "50%", top: "12%" },
+        { left: "69%", top: "14%" },
+        { left: "88%", top: "26%" },
+        { left: "92%", top: "68%" },
+      ],
+    };
+    const arr = presets[total] ?? presets[3];
+    return arr[index % arr.length];
+  };
+
+  const renderTeenPattiSeatPod = (sIdx: number, posIdx: number) => {
+    const seat = seatsByIndex.get(sIdx);
+    const isPartner = teamMode && sIdx % 2 === myTeamIndex;
+    const isBidder = game.blackThree?.highestBidderSeat === sIdx;
+    const isCalledPartner =
+      partnerSeatsSet.has(sIdx) || game.blackThree?.revealedPartnerSeat === sIdx;
+    const isSpeaking = Boolean(
+      seat?.username && voice.speakingPeers[seat.username]
+    );
+    const isVoiceMuted = Boolean(
+      seat?.username && voice.mutedPeers[seat.username]
+    );
+    const isTurn =
+      game.currentTurnSeat === sIdx &&
+      game.phase !== "COMPLETED" &&
+      !displayingCompletedTrick;
+    const pos = getOvalSeatPosition(posIdx, opponentSeats.length);
+    const isRightSide = parseFloat(pos.left) > 55;
+
+    return (
+      <div
+        key={`tp-${sIdx}`}
+        className="land-seat-pod flex flex-col items-center"
+        style={{ left: pos.left, top: pos.top }}
+      >
+        {/* Avatar Medallion + Overlapping Miniature Card-Back Stack */}
+        <div className="relative flex items-center justify-center">
+          {/* Tiny fanned face-down card stack showing remaining cards */}
+          {(game.handCounts[sIdx] ?? 0) > 0 && (
+            <div
+              className={`pointer-events-none absolute top-1 z-0 flex items-center ${
+                isRightSide ? "-left-5" : "-right-5"
+              }`}
+              title={`${game.handCounts[sIdx] ?? 0} cards left`}
+            >
+              <span className="card-back h-6 w-4 -rotate-12 rounded-[3px] border border-emerald-200/75 shadow" />
+              <span className="card-back -ml-2.5 h-6 w-4 rotate-12 rounded-[3px] border border-emerald-200/75 shadow" />
+              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-slate-950/95 px-1 text-[8px] font-black leading-tight text-amber-300 ring-1 ring-amber-400/60">
+                {game.handCounts[sIdx] ?? 0}
+              </span>
+            </div>
+          )}
+
+          {/* Circular Avatar Pod */}
+          <div
+            className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-sm font-black text-slate-950 shadow-[0_6px_18px_rgba(0,0,0,0.65)] transition ${
+              isTurn
+                ? "ring-[3px] ring-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.85)] animate-turn-pulse scale-105"
+                : isSpeaking
+                ? "ring-[3px] ring-emerald-400 shadow-[0_0_16px_rgba(16,185,129,0.8)]"
+                : isPartner
+                ? "ring-2 ring-emerald-400/70"
+                : "ring-2 ring-amber-200/35"
+            }`}
+            style={{ backgroundColor: seat?.avatarColor ?? "#64748b" }}
+          >
+            {seat?.bot ? (
+              <Bot className="h-5 w-5" />
+            ) : (
+              (seat?.displayName ?? `S${sIdx + 1}`).charAt(0).toUpperCase()
+            )}
+            {isVoiceMuted && !seat?.bot && (
+              <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-rose-600 p-0.5 text-white ring-1 ring-slate-950">
+                <MicOff className="h-2.5 w-2.5" />
+              </span>
+            )}
+            {isTurn && (
+              <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 px-1.5 py-[1px] text-[7px] font-black leading-none tracking-wider text-slate-950 shadow">
+                TURN
+              </span>
+            )}
+            {isPartner && !isTurn && (
+              <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-emerald-500 px-1 py-[1px] text-[7px] font-black leading-none text-slate-950 shadow">
+                ALLY
+              </span>
+            )}
+            {isBidder && !isTurn && (
+              <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 px-1 py-[1px] text-[7px] font-black leading-none text-slate-950 shadow">
+                BID
+              </span>
+            )}
+            {isCalledPartner && !isTurn && !isBidder && (
+              <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-sky-400 px-1 py-[1px] text-[7px] font-black leading-none text-slate-950 shadow">
+                BHERU
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Sleek Dark-Glass Oval Nameplate Capsule */}
+        <div
+          className={`z-20 -mt-1.5 flex max-w-[104px] flex-col items-center rounded-full border px-2 py-[2px] shadow-lg backdrop-blur ${
+            isTurn
+              ? "border-amber-400 bg-slate-950/95"
+              : "border-emerald-300/30 bg-slate-950/88"
+          }`}
+        >
+          <span className="max-w-[84px] truncate text-[9px] font-bold leading-tight text-white">
+            {seat?.displayName ?? `Seat ${sIdx + 1}`}
+          </span>
+          <div className="flex items-center gap-1 text-[8px] font-black leading-none">
+            <span className="text-amber-200">{game.tricksWon[sIdx] ?? 0}S</span>
+            {game.gameType === "MINDI" ? (
+              <span className="text-emerald-300">{game.mindisWon[sIdx] ?? 0}M</span>
+            ) : game.blackThree?.capturedPoints?.[sIdx] !== undefined ? (
+              <span className="font-mono text-amber-300">
+                {game.blackThree.capturedPoints[sIdx]}p
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Captured Mindi mini-chips underneath nameplate */}
+        {game.gameType === "MINDI" && (game.capturedMindisBySeat?.[sIdx] ?? []).length > 0 && (
+          <div className="mt-0.5 flex flex-wrap justify-center gap-0.5">
+            {(game.capturedMindisBySeat?.[sIdx] ?? []).map((mc, idx) => (
+              <MindiChip key={`${mc}-${idx}`} code={mc} size="xs" />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderOpponentBadge = (sIdx: number) => {
     const seat = seatsByIndex.get(sIdx);
@@ -1442,20 +1576,21 @@ function RoomPageContent() {
           {opponentSeats.map(renderOpponentBadge)}
         </div>
 
-        {/* Center Arena — Normal vertical stack on portrait/desktop, true 3-column West | North+Trick | East table in phone landscape! */}
+        {/* Center Arena — Normal vertical stack on portrait/desktop, true Teen Patti oval table in phone landscape! */}
         <div className="land-arena-grid flex min-h-0 flex-1 flex-col">
-          {/* Landscape LEFT opponents */}
-          <div className="land-side-col">
-            {oppSides.left.map(renderOpponentBadge)}
+          {/* Decorative wooden-rimmed oval felt surface (visible ONLY in horizontal phone mode) */}
+          <div className="land-oval-table hidden" aria-hidden />
+
+          {/* Teen Patti Circular Seat Pods positioned clockwise around the oval rail (landscape phone ONLY) */}
+          <div className="land-seat-ring hidden">
+            {opponentSeats.map((sIdx, posIdx) => renderTeenPattiSeatPod(sIdx, posIdx))}
           </div>
 
+          {/* Unused legacy side holders kept empty for CSS safety */}
+          <div className="land-side-col" />
+
           <div className="land-center-col flex min-h-0 flex-1 flex-col">
-            {/* Landscape TOP opponents */}
-            {oppSides.top.length > 0 && (
-              <div className="land-top-opps">
-                {oppSides.top.map(renderOpponentBadge)}
-              </div>
-            )}
+            <div className="land-top-opps" />
 
             {/* Center Trick Area (Balanced height on mobile + Live Points / Mindi Alert!) */}
             <div
@@ -1593,10 +1728,7 @@ function RoomPageContent() {
         </div>
           </div>
 
-          {/* Landscape RIGHT opponents */}
-          <div className="land-side-col">
-            {oppSides.right.map(renderOpponentBadge)}
-          </div>
+          <div className="land-side-col" />
         </div>
 
         {/* Live 15-Second Turn Countdown + Phase Prompt */}
