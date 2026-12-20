@@ -35,13 +35,13 @@ public final class TrickEvaluator {
             return false;
         }
         if (candidateTrump) {
-            return candidate.rank().getValue() > currentBest.rank().getValue();
+            return candidate.rank().getValue() >= currentBest.rank().getValue();
         }
         if (candidate.suit() == leadSuit && currentBest.suit() != leadSuit) {
             return true;
         }
         if (candidate.suit() == leadSuit && currentBest.suit() == leadSuit) {
-            return candidate.rank().getValue() > currentBest.rank().getValue();
+            return candidate.rank().getValue() >= currentBest.rank().getValue();
         }
         return false;
     }

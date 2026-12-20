@@ -1440,7 +1440,7 @@ function RoomPageContent() {
 
           {/* Trick Cards Grid */}
           {shownTrickCards.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2 sm:gap-3.5">
               {shownTrickCards.map((tc, idx) => {
                 const isWinCard =
                   displayingCompletedTrick && revealWinnerSeat === tc.seatIndex;
@@ -1465,7 +1465,7 @@ function RoomPageContent() {
                     <div className="relative">
                       <PlayingCard
                         code={tc.cardCode}
-                        size="sm"
+                        size="table"
                         gameType={game.gameType}
                         isTrump={isTrumpCard}
                         highlight={isWinCard}
@@ -1473,16 +1473,16 @@ function RoomPageContent() {
                         className="land-trick-card animate-card-in"
                       />
                       {isWinCard && (
-                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-black leading-none text-slate-950 shadow-lg">
+                        <span className="absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-black leading-none text-slate-950 shadow-lg">
                           WIN
                         </span>
                       )}
                     </div>
                     <span
-                      className={`mt-1 max-w-[72px] truncate rounded-md px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                      className={`mt-1 max-w-[68px] truncate rounded-md px-1.5 py-0.5 text-[10px] font-bold leading-none ${
                         isWinCard
                           ? "bg-amber-400 text-slate-950"
-                          : "bg-slate-950/80 text-emerald-100"
+                          : "bg-slate-950/85 text-emerald-100"
                       }`}
                     >
                       {seatName}
@@ -1954,11 +1954,11 @@ function RoomPageContent() {
             {game.lastTrick.length === 0 ? (
               <p className="text-slate-400">No completed tricks yet.</p>
             ) : (
-              <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
+              <div className="flex flex-wrap justify-center gap-2.5 sm:justify-start">
                 {game.lastTrick.map((tc, idx) => (
                   <div key={`${tc.seatIndex}-${tc.cardCode}-${idx}`} className="text-center">
-                    <PlayingCard code={tc.cardCode} size="xs" gameType={game.gameType} />
-                    <p className="mt-1 max-w-[48px] truncate text-[10px] text-slate-400">
+                    <PlayingCard code={tc.cardCode} size="sm" gameType={game.gameType} />
+                    <p className="mt-1 max-w-[52px] truncate text-[10px] text-slate-300">
                       {seatsByIndex.get(tc.seatIndex)?.displayName?.split(" ")[0] ?? `S${tc.seatIndex + 1}`}
                     </p>
                   </div>

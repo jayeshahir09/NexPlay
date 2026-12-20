@@ -82,4 +82,31 @@ class CardEngineTest {
         assertThat(TrickEvaluator.determineWinnerSeat(plays, Suit.SPADES)).isEqualTo(1);
         assertThat(TrickEvaluator.determineWinnerSeat(plays, null)).isEqualTo(0);
     }
+
+    @Test
+    void trickEvaluatorLetsLaterCardWinOnIdenticalRankTie() {
+        List<TrickEvaluator.TrickPlay> leadTie = List.of(
+                new TrickEvaluator.TrickPlay(0, Card.fromCode("HA")),
+                new TrickEvaluator.TrickPlay(1, Card.fromCode("H9")),
+                new TrickEvaluator.TrickPlay(2, Card.fromCode("HA")),
+                new TrickEvaluator.TrickPlay(3, Card.fromCode("HK"))
+        );
+        assertThat(TrickEvaluator.determineWinnerSeat(leadTie, null)).isEqualTo(2);
+
+        List<TrickEvaluator.TrickPlay> trumpTie = List.of(
+                new TrickEvaluator.TrickPlay(0, Card.fromCode("HA")),
+                new TrickEvaluator.TrickPlay(1, Card.fromCode("S7")),
+                new TrickEvaluator.TrickPlay(2, Card.fromCode("S5")),
+                new TrickEvaluator.TrickPlay(3, Card.fromCode("S7"))
+        );
+        assertThat(TrickEvaluator.determineWinnerSeat(trumpTie, Suit.SPADES)).isEqualTo(3);
+
+        List<TrickEvaluator.TrickPlay> offSuitDuplicate = List.of(
+                new TrickEvaluator.TrickPlay(0, Card.fromCode("HA")),
+                new TrickEvaluator.TrickPlay(1, Card.fromCode("C9")),
+                new TrickEvaluator.TrickPlay(2, Card.fromCode("C9")),
+                new TrickEvaluator.TrickPlay(3, Card.fromCode("H2"))
+        );
+        assertThat(TrickEvaluator.determineWinnerSeat(offSuitDuplicate, null)).isEqualTo(0);
+    }
 }

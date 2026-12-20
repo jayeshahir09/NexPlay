@@ -260,10 +260,10 @@ html, body {
   }
 
   .land-trick-card {
-    height: 54px !important;
-    width: 38px !important;
-    font-size: 10px !important;
-    padding: 2px !important;
+    height: 68px !important;
+    width: 48px !important;
+    font-size: 11px !important;
+    padding: 0 !important;
   }
 
   .land-hand-wrap {
@@ -289,7 +289,15 @@ html, body {
     height: 66px !important;
     width: 47px !important;
     font-size: 11px !important;
-    padding: 3px !important;
+    padding: 0 !important;
+  }
+
+  .land-hand-card .card-compact-view {
+    display: flex !important;
+  }
+
+  .land-hand-card .card-classic-view {
+    display: none !important;
   }
 
   .land-self-bar {
