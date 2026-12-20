@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+coverage/
+.git/
+.gitignore
+.env
+.env.*
+*.log
+*.tsbuildinfo
+README.md

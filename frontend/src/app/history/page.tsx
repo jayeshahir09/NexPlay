@@ -1,0 +1,321 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Award, Flame, History, Trophy } from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
+import { apiFetch } from "@/lib/api";
+import { formatGameType, formatVariant } from "@/lib/cards";
+import { publicEnv } from "@/lib/env";
+import type {
+  LeaderboardEntry,
+  MatchHistoryItem,
+  StatsView,
+} from "@/lib/types";
+
+export default function HistoryPage() {
+  const { user, loading: authLoading } = useAuth();
+  const [tab, setTab] = useState<"history" | "leaderboard">("history");
+  const [filter, setFilter] = useState<"ALL" | "MINDI" | "BLACK_THREE">("ALL");
+  const [history, setHistory] = useState<MatchHistoryItem[]>([]);
+  const [stats, setStats] = useState<StatsView | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true);
+      try {
+        const lbPromise = apiFetch<LeaderboardEntry[]>(
+          "/api/v1/leaderboard?limit=20",
+          {},
+          false
+        );
+        if (user) {
+          const [h, s, lb] = await Promise.all([
+            apiFetch<MatchHistoryItem[]>(
+              `/api/v1/history/me?gameType=${filter}`
+            ),
+            apiFetch<StatsView>("/api/v1/stats/me"),
+            lbPromise,
+          ]);
+          if (!active) return;
+          setHistory(h);
+          setStats(s);
+          setLeaderboard(lb);
+        } else {
+          const lb = await lbPromise;
+          if (!active) return;
+          setLeaderboard(lb);
+        }
+      } catch {
+        // leave empty on error
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    if (!authLoading) load();
+    return () => {
+      active = false;
+    };
+  }, [user, authLoading, filter]);
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-white sm:text-3xl">
+            History &amp; Leaderboard
+          </h1>
+          <p className="text-sm text-slate-400">
+            Completed matches and live standings persisted in PostgreSQL.
+          </p>
+        </div>
+
+        <div className="flex rounded-xl border border-slate-800 bg-slate-950/70 p-1">
+          <button
+            type="button"
+            onClick={() => setTab("history")}
+            className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              tab === "history"
+                ? "bg-emerald-700 text-white"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            My Matches
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("leaderboard")}
+            className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              tab === "leaderboard"
+                ? "bg-amber-500 text-slate-950"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <Trophy className="h-3.5 w-3.5" />
+            Leaderboard
+          </button>
+        </div>
+      </div>
+
+      {/* Personal Stats Banner */}
+      {user && stats && (
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-emerald-800/60 bg-slate-950/70 p-4">
+            <p className="text-xs text-slate-400">Games Played</p>
+            <p className="mt-1 text-2xl font-bold text-white">
+              {stats.gamesPlayed}
+            </p>
+            <p className="text-[11px] text-emerald-300">
+              {stats.gamesWon}W – {stats.gamesLost}L
+            </p>
+          </div>
+          <div className="rounded-xl border border-emerald-800/60 bg-slate-950/70 p-4">
+            <p className="text-xs text-slate-400">Win Rate</p>
+            <p className="mt-1 text-2xl font-bold text-emerald-300">
+              {stats.winRate}%
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Total Score: {stats.totalPoints}
+            </p>
+          </div>
+          <div className="rounded-xl border border-amber-800/50 bg-slate-950/70 p-4">
+            <p className="flex items-center gap-1 text-xs text-slate-400">
+              <Award className="h-3.5 w-3.5 text-amber-400" />
+              Mindi KOTs
+            </p>
+            <p className="mt-1 text-2xl font-bold text-amber-300">
+              {stats.mindiKots}
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Mindi Wins: {stats.mindiWon}/{stats.mindiPlayed}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+            <p className="flex items-center gap-1 text-xs text-slate-400">
+              <Flame className="h-3.5 w-3.5 text-rose-400" />
+              Streak
+            </p>
+            <p className="mt-1 text-2xl font-bold text-white">
+              {stats.currentStreak}
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Best: {stats.bestStreak} · B3 Wins: {stats.blackThreeWon}
+            </p>
+          </div>
+        </section>
+      )}
+
+      {tab === "history" ? (
+        !user ? (
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-10 text-center">
+            {publicEnv.authEnabled ? (
+              <>
+                <p className="text-sm text-slate-300">
+                  Sign in to view your completed matches and personal stats.
+                </p>
+                <Link
+                  href="/login"
+                  className="mt-4 inline-block rounded-lg bg-amber-400 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-amber-300"
+                >
+                  Sign In
+                </Link>
+              </>
+            ) : (
+              <p className="text-sm text-slate-400">
+                Start the backend server to load your guest match history.
+              </p>
+            )}
+          </div>
+        ) : (
+          <section className="space-y-4">
+            <div className="flex gap-2">
+              {(["ALL", "MINDI", "BLACK_THREE"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFilter(f)}
+                  className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition ${
+                    filter === f
+                      ? "bg-emerald-600 text-white"
+                      : "border border-slate-700 bg-slate-900/70 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  {f === "ALL" ? "All Games" : formatGameType(f)}
+                </button>
+              ))}
+            </div>
+
+            {loading ? (
+              <p className="py-10 text-center text-sm text-slate-400">
+                Loading matches...
+              </p>
+            ) : history.length === 0 ? (
+              <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-10 text-center text-sm text-slate-400">
+                No completed matches yet. Finish a game from the{" "}
+                <Link href="/lobby" className="text-amber-400 hover:underline">
+                  Lobby
+                </Link>{" "}
+                to see it here!
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {history.map((m) => (
+                  <div
+                    key={m.matchId}
+                    className="rounded-xl border border-slate-800 bg-slate-950/75 p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            m.youWon
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : "bg-rose-500/20 text-rose-300"
+                          }`}
+                        >
+                          {m.youWon ? (m.yourKot ? "KOT WIN" : "WIN") : "LOSS"}
+                        </span>
+                        <span className="font-semibold text-white">
+                          {formatGameType(m.gameType)} ·{" "}
+                          {formatVariant(m.variant)}
+                        </span>
+                        <span className="font-mono text-xs text-slate-500">
+                          #{m.roomCode}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400">
+                        {new Date(m.endedAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-300">{m.summary}</p>
+                    <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                      {m.participants.map((p) => (
+                        <span
+                          key={p.seatIndex}
+                          className={`rounded-md border px-2 py-0.5 ${
+                            p.won
+                              ? "border-emerald-700/60 bg-emerald-950/60 text-emerald-200"
+                              : "border-slate-700 bg-slate-900 text-slate-300"
+                          }`}
+                        >
+                          {p.displayName} ({p.score >= 0 ? "+" : ""}
+                          {p.score})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      ) : (
+        <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/75">
+          {leaderboard.length === 0 ? (
+            <p className="p-10 text-center text-sm text-slate-400">
+              No ranked players yet — play a match to claim #1!
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-800 bg-slate-900/80 text-xs uppercase text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3">Rank</th>
+                    <th className="px-4 py-3">Player</th>
+                    <th className="px-4 py-3 text-right">Wins</th>
+                    <th className="px-4 py-3 text-right">Played</th>
+                    <th className="px-4 py-3 text-right">KOTs</th>
+                    <th className="px-4 py-3 text-right">Points</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70">
+                  {leaderboard.map((row) => (
+                    <tr key={row.username} className="hover:bg-slate-900/40">
+                      <td className="px-4 py-3 font-bold text-amber-300">
+                        #{row.rank}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-slate-950"
+                            style={{ backgroundColor: row.avatarColor }}
+                          >
+                            {row.displayName.charAt(0).toUpperCase()}
+                          </span>
+                          <div>
+                            <p className="font-medium text-white">
+                              {row.displayName}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              @{row.username}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-emerald-300">
+                        {row.gamesWon}
+                      </td>
+                      <td className="px-4 py-3 text-right text-slate-300">
+                        {row.gamesPlayed}
+                      </td>
+                      <td className="px-4 py-3 text-right text-amber-300">
+                        {row.mindiKots}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-white">
+                        {row.totalPoints}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}
