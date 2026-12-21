@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bot,
+  Crown,
   Plus,
   RefreshCw,
   ShieldAlert,
@@ -213,7 +215,7 @@ export default function LobbyPage() {
       )}
 
       {/* Quick Solo Bot Launch */}
-      <section className="grid gap-3 sm:grid-cols-2">
+      <section className="grid gap-3 sm:grid-cols-3">
         <button
           type="button"
           disabled={busy}
@@ -255,6 +257,25 @@ export default function LobbyPage() {
           </div>
           <Sparkles className="h-6 w-6 text-emerald-300" />
         </button>
+
+        <Link
+          href="/chess"
+          className="touch-manipulation flex items-center justify-between rounded-2xl border border-rose-500/50 bg-gradient-to-r from-rose-950/65 to-slate-950/90 p-4 text-left transition active:scale-[0.99] hover:border-rose-400 hover:shadow-lg hover:shadow-rose-950/40 sm:p-5"
+        >
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-rose-300">
+              <Crown className="h-4 w-4" />
+              Stockfish 19 · AI
+            </p>
+            <p className="mt-1 text-lg font-bold text-white">
+              Play Chess
+            </p>
+            <p className="text-xs text-rose-200/75">
+              Easy to Unbeatable (3300+) · 2P Local
+            </p>
+          </div>
+          <Bot className="h-6 w-6 shrink-0 text-amber-300" />
+        </Link>
       </section>
 
       {/* Main Grid: Create Room + Join + Open Rooms */}

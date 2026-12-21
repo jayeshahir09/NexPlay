@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, History, Pencil, Spade, Trophy } from "lucide-react";
+import { BookOpen, Crown, History, Pencil, Spade, Trophy } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 
 export function Navbar() {
@@ -42,6 +42,17 @@ export function Navbar() {
           >
             <Trophy className="h-4 w-4" />
             <span className="hidden sm:inline">Lobby</span>
+          </Link>
+          <Link
+            href="/chess"
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:text-sm ${
+              pathname === "/chess"
+                ? "bg-amber-500/20 text-amber-300"
+                : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+            }`}
+          >
+            <Crown className="h-4 w-4" />
+            <span className="hidden sm:inline">Chess</span>
           </Link>
           <Link
             href="/history"

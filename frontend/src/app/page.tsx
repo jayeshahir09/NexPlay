@@ -33,6 +33,12 @@ export default function HomePage() {
               Play Now
             </Link>
             <Link
+              href="/chess"
+              className="rounded-xl border border-amber-400/55 bg-amber-400/12 px-6 py-3 text-sm font-bold text-amber-200 transition hover:bg-amber-400/20"
+            >
+              Play Chess (AI)
+            </Link>
+            <Link
               href="/rules"
               className="rounded-xl border border-emerald-500/50 bg-emerald-900/40 px-6 py-3 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-800/60"
             >
