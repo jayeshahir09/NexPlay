@@ -518,6 +518,27 @@ export default function ChessPage() {
     [gameView.status.over, gameView.turn, promotionPending, mode, playerColor, selectedSquare, applyMove]
   );
 
+  const handlePieceDrop = useCallback(
+    (from: Square, to: Square) => {
+      if (gameView.status.over || promotionPending) return;
+      if (mode === "bot" && gameView.turn !== playerColor) return;
+      const g = gameRef.current;
+      const piece = g.get(from);
+      if (!piece || piece.color !== g.turn()) return;
+      const matching = g.moves({ square: from, verbose: true }).filter((m) => m.to === to);
+      if (matching.length === 0) {
+        setSelectedSquare(null);
+        return;
+      }
+      if (matching.some((m) => m.promotion)) {
+        setPromotionPending({ from, to, color: g.turn() });
+        return;
+      }
+      applyMove(from, to);
+    },
+    [gameView.status.over, gameView.turn, promotionPending, mode, playerColor, applyMove]
+  );
+
   const movePairs = useMemo(() => {
     const pairs: { num: number; white: string; black?: string }[] = [];
     for (let i = 0; i < moveHistorySan.length; i += 2) {
@@ -926,6 +947,7 @@ export default function ChessPage() {
                 themeId={themeId}
                 disabled={gameView.status.over || (mode === "bot" && gameView.turn !== playerColor)}
                 onSquareClick={handleSquareClick}
+                onPieceDrop={handlePieceDrop}
                 promotionPrompt={
                   promotionPending
                     ? {
