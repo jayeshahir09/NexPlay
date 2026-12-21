@@ -6,11 +6,13 @@ import {
   Bot,
   Crown,
   Flag,
+  Lightbulb,
   Maximize2,
   Minimize2,
   RefreshCw,
   RotateCcw,
   ScrollText,
+  Settings2,
   Shuffle,
   Undo2,
   Users,
@@ -46,9 +48,42 @@ import { useFullscreen } from "@/lib/useFullscreen";
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RANKS = ["8", "7", "6", "5", "4", "3", "2", "1"];
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const RECORD_KEY = "ca_chess_record_v1";
 
 type GameMode = "bot" | "local";
 type ColorChoice = "w" | "b" | "random";
+type SideTab = "settings" | "moves";
+
+interface SessionRecord {
+  wins: number;
+  draws: number;
+  losses: number;
+}
+
+function loadRecord(): SessionRecord {
+  if (typeof window === "undefined") return { wins: 0, draws: 0, losses: 0 };
+  try {
+    const raw = window.localStorage.getItem(RECORD_KEY);
+    if (!raw) return { wins: 0, draws: 0, losses: 0 };
+    const p = JSON.parse(raw) as Partial<SessionRecord>;
+    return {
+      wins: Number(p.wins) || 0,
+      draws: Number(p.draws) || 0,
+      losses: Number(p.losses) || 0,
+    };
+  } catch {
+    return { wins: 0, draws: 0, losses: 0 };
+  }
+}
+
+function saveRecord(rec: SessionRecord) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(RECORD_KEY, JSON.stringify(rec));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function buildCells(game: Chess): BoardCell[] {
   const board = game.board();
@@ -92,7 +127,12 @@ function getGameStatusInfo(
     const youWon = mode === "bot" && winner === playerColor;
     return {
       over: true,
-      title: mode === "bot" ? (youWon ? "Victory by Resignation" : "You Resigned") : `${winner === "w" ? "White" : "Black"} Wins`,
+      title:
+        mode === "bot"
+          ? youWon
+            ? "Victory by Resignation"
+            : "You Resigned"
+          : `${winner === "w" ? "White" : "Black"} Wins`,
       subtitle: `${resignedBy === "w" ? "White" : "Black"} resigned the game.`,
       winner,
     };
@@ -108,21 +148,21 @@ function getGameStatusInfo(
             ? "Checkmate — You Won!"
             : "Checkmate — Bot Wins"
           : `Checkmate — ${winner === "w" ? "White" : "Black"} Wins`,
-      subtitle: "Brilliant finish!",
+      subtitle: "Game over by checkmate.",
       winner,
     };
   }
   if (game.isStalemate()) {
-    return { over: true, title: "Draw — Stalemate", subtitle: "No legal moves left.", winner: "draw" };
+    return { over: true, title: "Draw — Stalemate", subtitle: "No legal moves remaining.", winner: "draw" };
   }
   if (game.isThreefoldRepetition()) {
     return { over: true, title: "Draw — Repetition", subtitle: "Position repeated 3 times.", winner: "draw" };
   }
   if (game.isInsufficientMaterial()) {
-    return { over: true, title: "Draw — Insufficient Material", subtitle: "Checkmate is impossible.", winner: "draw" };
+    return { over: true, title: "Draw — Insufficient Material", subtitle: "Checkmate is not possible.", winner: "draw" };
   }
   if (game.isDraw()) {
-    return { over: true, title: "Draw — 50-Move Rule", subtitle: "Game ended in a draw.", winner: "draw" };
+    return { over: true, title: "Draw — 50-Move Rule", subtitle: "50 moves without capture or pawn push.", winner: "draw" };
   }
   return { over: false, title: "", subtitle: "", winner: null };
 }
@@ -136,15 +176,18 @@ function CapturedRow({
   color: Color;
   advantage: number;
 }) {
+  if (pieces.length === 0 && advantage <= 0) {
+    return <div className="min-h-[16px]" />;
+  }
   return (
-    <div className="flex min-h-[18px] flex-wrap items-center gap-[1px]">
+    <div className="flex min-h-[16px] flex-wrap items-center gap-[1px]">
       {pieces.map((p, idx) => (
-        <span key={`${p}-${idx}`} className="inline-flex h-4 w-4 items-center justify-center sm:h-[18px] sm:w-[18px]">
+        <span key={`${p}-${idx}`} className="inline-flex h-3.5 w-3.5 items-center justify-center sm:h-4 sm:w-4">
           <ChessPieceSvg type={p} color={color} className="h-full w-full opacity-95" />
         </span>
       ))}
       {advantage > 0 && (
-        <span className="ml-1 rounded bg-slate-800 px-1 py-[1px] font-mono text-[10px] font-bold leading-none text-amber-300">
+        <span className="ml-1 rounded bg-slate-800/90 px-1 py-[1px] font-mono text-[9px] font-black tabular-nums leading-none text-amber-300">
           +{advantage}
         </span>
       )}
@@ -159,8 +202,10 @@ export default function ChessPage() {
   const gameRef = useRef<Chess>(new Chess());
   const engineRef = useRef<StockfishEngineClient | null>(null);
   const moveListEndRef = useRef<HTMLDivElement | null>(null);
-  const gameOverPlayedRef = useRef(false);
+  const tickerEndRef = useRef<HTMLSpanElement | null>(null);
+  const resultRecordedRef = useRef(false);
   const requestIdRef = useRef(0);
+  const toastTimerRef = useRef<number | null>(null);
 
   const [fen, setFen] = useState(START_FEN);
   const [mode, setMode] = useState<GameMode>("bot");
@@ -170,14 +215,18 @@ export default function ChessPage() {
   const [flipped, setFlipped] = useState(false);
   const [themeId, setThemeId] = useState<BoardThemeId>("emerald");
   const [muted, setMuted] = useState(false);
-  const [showMovesMobile, setShowMovesMobile] = useState(false);
+  const [mobileTab, setMobileTab] = useState<SideTab>("settings");
 
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [hintMove, setHintMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [hintLoading, setHintLoading] = useState(false);
   const [resignedBy, setResignedBy] = useState<Color | null>(null);
   const [evalScore, setEvalScore] = useState<EvalScore>({ cp: 20, mate: null });
   const [engineThinking, setEngineThinking] = useState(false);
   const [engineName, setEngineName] = useState("Stockfish 19");
+  const [toast, setToast] = useState<string | null>(null);
+  const [record, setRecord] = useState<SessionRecord>({ wins: 0, draws: 0, losses: 0 });
   const [promotionPending, setPromotionPending] = useState<{
     from: Square;
     to: Square;
@@ -185,10 +234,22 @@ export default function ChessPage() {
   } | null>(null);
   const [moveHistorySan, setMoveHistorySan] = useState<string[]>([]);
 
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2200);
+  }, []);
+
   const difficultyConfig = useMemo(
     () => CHESS_DIFFICULTIES.find((d) => d.id === difficulty) ?? CHESS_DIFFICULTIES[4],
     [difficulty]
   );
+
+  // Hydrate W/D/L record from localStorage safely after mount
+  useEffect(() => {
+    const id = window.setTimeout(() => setRecord(loadRecord()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
 
   // Initialize & terminate Stockfish worker cleanly
   useEffect(() => {
@@ -200,10 +261,11 @@ export default function ChessPage() {
     return () => {
       client.terminate();
       engineRef.current = null;
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
 
-  // Derive board view from current game state
+  // Derive board view from current FEN
   const gameView = useMemo(() => {
     const g = new Chess(fen);
     return {
@@ -216,7 +278,7 @@ export default function ChessPage() {
     };
   }, [fen, resignedBy, playerColor, mode]);
 
-  // Compute legal targets for the currently selected square
+  // Compute legal targets for selected square
   const { legalTargets, captureTargets } = useMemo(() => {
     const emptySet = new Set<Square>();
     const capSet = new Set<Square>();
@@ -224,16 +286,13 @@ export default function ChessPage() {
     const g = new Chess(fen);
     const moves = g.moves({ square: selectedSquare, verbose: true });
     for (const m of moves) {
-      if (m.captured) {
-        capSet.add(m.to as Square);
-      } else {
-        emptySet.add(m.to as Square);
-      }
+      if (m.captured) capSet.add(m.to as Square);
+      else emptySet.add(m.to as Square);
     }
     return { legalTargets: emptySet, captureTargets: capSet };
   }, [fen, selectedSquare]);
 
-  // Play sound for a completed move
+  // Sound cues
   const playMoveSound = useCallback(
     (move: Move, afterGame: Chess) => {
       if (afterGame.isCheckmate()) {
@@ -241,38 +300,48 @@ export default function ChessPage() {
         playChessGameOver(muted, mode === "local" || winner === playerColor);
         return;
       }
-      if (afterGame.isCheck()) {
-        playChessCheck(muted);
-      } else if (move.promotion) {
-        playChessPromote(muted);
-      } else if (move.flags.includes("k") || move.flags.includes("q")) {
-        playChessCastle(muted);
-      } else if (move.captured) {
-        playChessCapture(muted);
-      } else {
-        playChessMove(muted);
-      }
+      if (afterGame.isCheck()) playChessCheck(muted);
+      else if (move.promotion) playChessPromote(muted);
+      else if (move.flags.includes("k") || move.flags.includes("q")) playChessCastle(muted);
+      else if (move.captured) playChessCapture(muted);
+      else playChessMove(muted);
     },
     [muted, mode, playerColor]
   );
 
-  // Scroll move list to newest move
+  // Auto-scroll move history & mobile ticker
   useEffect(() => {
     moveListEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    tickerEndRef.current?.scrollIntoView({ behavior: "smooth", inline: "end", block: "nearest" });
   }, [moveHistorySan.length]);
 
-  // Play resignation/draw audio once
+  // Record finished bot games once in localStorage
   useEffect(() => {
-    if (gameView.status.over && !gameOverPlayedRef.current) {
-      gameOverPlayedRef.current = true;
-      if (resignedBy) {
-        const winner = resignedBy === "w" ? "b" : "w";
-        playChessGameOver(muted, mode === "local" || winner === playerColor);
-      }
+    if (!gameView.status.over || resultRecordedRef.current) return;
+    resultRecordedRef.current = true;
+    if (resignedBy) {
+      const winner = resignedBy === "w" ? "b" : "w";
+      playChessGameOver(muted, mode === "local" || winner === playerColor);
     }
-  }, [gameView.status.over, resignedBy, muted, mode, playerColor]);
+    if (mode === "bot" && gameView.status.winner) {
+      const w = gameView.status.winner;
+      const id = window.setTimeout(() => {
+        setRecord((prev) => {
+          const next: SessionRecord =
+            w === "draw"
+              ? { ...prev, draws: prev.draws + 1 }
+              : w === playerColor
+              ? { ...prev, wins: prev.wins + 1 }
+              : { ...prev, losses: prev.losses + 1 };
+          saveRecord(next);
+          return next;
+        });
+      }, 0);
+      return () => window.clearTimeout(id);
+    }
+  }, [gameView.status.over, gameView.status.winner, resignedBy, muted, mode, playerColor]);
 
-  // Commit a move onto gameRef
+  // Commit move onto gameRef
   const applyMove = useCallback(
     (from: Square, to: Square, promotion?: "q" | "r" | "b" | "n"): Move | null => {
       const g = gameRef.current;
@@ -280,6 +349,7 @@ export default function ChessPage() {
         const move = g.move({ from, to, promotion });
         if (!move) return null;
         setLastMove({ from: move.from as Square, to: move.to as Square });
+        setHintMove(null);
         setFen(g.fen());
         setMoveHistorySan(g.history());
         setSelectedSquare(null);
@@ -293,11 +363,9 @@ export default function ChessPage() {
     [playMoveSound]
   );
 
-  // Trigger Stockfish bot automatically whenever it's the bot's turn
+  // Trigger Stockfish bot move automatically
   useEffect(() => {
-    if (mode !== "bot") return;
-    if (gameView.status.over) return;
-    if (gameView.turn === playerColor) return;
+    if (mode !== "bot" || gameView.status.over || gameView.turn === playerColor) return;
 
     const myReqId = ++requestIdRef.current;
     const currentFen = fen;
@@ -312,9 +380,7 @@ export default function ChessPage() {
         return;
       }
       const res = await client.findBestMove(currentFen, difficultyConfig, (ev) => {
-        if (active && requestIdRef.current === myReqId) {
-          setEvalScore(ev);
-        }
+        if (active && requestIdRef.current === myReqId) setEvalScore(ev);
       });
       if (!active || requestIdRef.current !== myReqId) return;
       setEngineName(res.engineName);
@@ -339,6 +405,7 @@ export default function ChessPage() {
       requestIdRef.current++;
       engineRef.current?.stopSearch();
       setEngineThinking(false);
+      setHintLoading(false);
 
       const nextMode = overrideMode ?? mode;
       const nextChoice = overrideChoice ?? colorChoice;
@@ -352,13 +419,14 @@ export default function ChessPage() {
           : nextChoice;
 
       gameRef.current = new Chess();
-      gameOverPlayedRef.current = false;
+      resultRecordedRef.current = false;
       setPlayerColor(assigned);
       setFlipped(nextMode === "bot" && assigned === "b");
-      setFen(gameRef.current.fen());
+      setFen(START_FEN);
       setMoveHistorySan([]);
       setSelectedSquare(null);
       setLastMove(null);
+      setHintMove(null);
       setResignedBy(null);
       setPromotionPending(null);
       setEvalScore({ cp: 20, mate: null });
@@ -367,15 +435,15 @@ export default function ChessPage() {
   );
 
   const handleUndo = useCallback(() => {
-    if (engineThinking) {
+    if (engineThinking || hintLoading) {
       requestIdRef.current++;
       engineRef.current?.stopSearch();
       setEngineThinking(false);
+      setHintLoading(false);
     }
     const g = gameRef.current;
     if (g.history().length === 0) return;
     if (mode === "bot") {
-      // Undo both bot reply and player's last move so it's the player's turn again
       if (g.turn() === playerColor && g.history().length >= 2) {
         g.undo();
         g.undo();
@@ -385,16 +453,39 @@ export default function ChessPage() {
     } else {
       g.undo();
     }
-    gameOverPlayedRef.current = false;
+    resultRecordedRef.current = false;
     setResignedBy(null);
     setSelectedSquare(null);
+    setHintMove(null);
     setPromotionPending(null);
     const hist = g.history({ verbose: true });
     const prevLast = hist[hist.length - 1];
     setLastMove(prevLast ? { from: prevLast.from as Square, to: prevLast.to as Square } : null);
     setMoveHistorySan(g.history());
     setFen(g.fen());
-  }, [engineThinking, mode, playerColor]);
+  }, [engineThinking, hintLoading, mode, playerColor]);
+
+  const handleHint = useCallback(async () => {
+    if (gameView.status.over || engineThinking || hintLoading) return;
+    if (mode === "bot" && gameView.turn !== playerColor) return;
+    const client = engineRef.current;
+    if (!client) return;
+
+    const myReqId = ++requestIdRef.current;
+    setHintLoading(true);
+    const hintConfig = CHESS_DIFFICULTIES[3]; // Master depth for crisp fast hints
+    const res = await client.findBestMove(fen, { ...hintConfig, movetimeMs: 750 }, (ev) => {
+      if (requestIdRef.current === myReqId) setEvalScore(ev);
+    });
+    if (requestIdRef.current !== myReqId) return;
+    setHintLoading(false);
+    if (res.bestMoveUci && res.bestMoveUci.length >= 4) {
+      const from = res.bestMoveUci.slice(0, 2) as Square;
+      const to = res.bestMoveUci.slice(2, 4) as Square;
+      setHintMove({ from, to });
+      showToast(`Hint: ${from} → ${to}`);
+    }
+  }, [gameView.status.over, gameView.turn, engineThinking, hintLoading, mode, playerColor, fen, showToast]);
 
   const handleSquareClick = useCallback(
     (sq: Square) => {
@@ -404,12 +495,10 @@ export default function ChessPage() {
       const g = gameRef.current;
       const piece = g.get(sq);
 
-      // Clicking own piece selects (or switches selection)
       if (piece && piece.color === g.turn()) {
         setSelectedSquare((prev) => (prev === sq ? null : sq));
         return;
       }
-
       if (!selectedSquare) return;
 
       const legalMoves = g.moves({ square: selectedSquare, verbose: true });
@@ -419,7 +508,6 @@ export default function ChessPage() {
         return;
       }
 
-      // Check if move is a pawn promotion
       if (matching.some((m) => m.promotion)) {
         setPromotionPending({ from: selectedSquare, to: sq, color: g.turn() });
         return;
@@ -430,7 +518,6 @@ export default function ChessPage() {
     [gameView.status.over, gameView.turn, promotionPending, mode, playerColor, selectedSquare, applyMove]
   );
 
-  // Pair move history into ["1.", white, black]
   const movePairs = useMemo(() => {
     const pairs: { num: number; white: string; black?: string }[] = [];
     for (let i = 0; i < moveHistorySan.length; i += 2) {
@@ -445,10 +532,8 @@ export default function ChessPage() {
 
   const topColor: Color = flipped ? "w" : "b";
   const bottomColor: Color = flipped ? "b" : "w";
-
   const topIsBot = mode === "bot" && topColor !== playerColor;
   const bottomIsBot = mode === "bot" && bottomColor !== playerColor;
-
   const whiteAdvantage = Math.max(0, gameView.captured.materialDiff);
   const blackAdvantage = Math.max(0, -gameView.captured.materialDiff);
 
@@ -470,15 +555,22 @@ export default function ChessPage() {
 
     return (
       <div
-        className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 backdrop-blur transition ${
+        className={`relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border px-2.5 py-1.5 backdrop-blur transition ${
           isTurn
             ? "border-amber-400/90 bg-amber-950/45 shadow-[0_0_16px_rgba(251,191,36,0.2)]"
-            : "border-emerald-800/60 bg-slate-950/80"
+            : "border-emerald-800/60 bg-slate-950/85"
         }`}
       >
+        {/* Animated shimmer progress bar along top edge while Stockfish calculates */}
+        {isThinkingHere && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-slate-900">
+            <div className="animate-thinking-shimmer h-full w-1/2 bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+          </div>
+        )}
+
         <div className="flex min-w-0 items-center gap-2">
           <span
-            className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-black ${
+            className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-black shadow ${
               sideColor === "w"
                 ? "border-slate-300 bg-[#f6f3eb] text-slate-950"
                 : "border-slate-600 bg-slate-900 text-white"
@@ -502,12 +594,12 @@ export default function ChessPage() {
                 {displayName}
               </span>
               {isBot && (
-                <span className={`rounded-md border px-1.5 py-[1px] font-mono text-[9px] font-black ${difficultyConfig.badgeClass}`}>
+                <span className={`rounded-md border px-1.5 py-[1px] font-mono text-[9px] font-black tabular-nums ${difficultyConfig.badgeClass}`}>
                   {difficultyConfig.elo}
                 </span>
               )}
               {isThinkingHere && (
-                <span className="rounded bg-amber-400/20 px-1.5 py-[1px] text-[9px] font-bold text-amber-300 animate-pulse">
+                <span className="rounded bg-amber-400/20 px-1.5 py-[1px] text-[9px] font-bold text-amber-300">
                   Thinking…
                 </span>
               )}
@@ -516,103 +608,309 @@ export default function ChessPage() {
           </div>
         </div>
 
-        <span className="shrink-0 rounded-md bg-slate-900/90 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-300">
+        <span className="shrink-0 rounded-md border border-slate-800 bg-slate-900/90 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-slate-300">
           {sideColor === "w" ? "WHITE" : "BLACK"}
         </span>
       </div>
     );
   };
 
+  const renderSettingsBody = () => (
+    <div className="space-y-3">
+      {/* Mode Segmented Toggle */}
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-950/95 p-1">
+        <button
+          type="button"
+          onClick={() => {
+            setMode("bot");
+            startNewGame(colorChoice, "bot");
+          }}
+          className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
+            mode === "bot"
+              ? "bg-amber-400 text-slate-950 shadow"
+              : "text-slate-300 hover:text-white"
+          }`}
+        >
+          <Bot className="h-3.5 w-3.5" />
+          vs Bot
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMode("local");
+            startNewGame("w", "local");
+          }}
+          className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
+            mode === "local"
+              ? "bg-emerald-500 text-slate-950 shadow"
+              : "text-slate-300 hover:text-white"
+          }`}
+        >
+          <Users className="h-3.5 w-3.5" />
+          2P Local
+        </button>
+      </div>
+
+      {mode === "bot" && (
+        <>
+          {/* Compact 5-Pill Difficulty Selector + Highlight Card */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Difficulty
+              </span>
+              <span className={`rounded-md border px-1.5 py-[1px] font-mono text-[10px] font-black tabular-nums ${difficultyConfig.badgeClass}`}>
+                {difficultyConfig.elo} Elo
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1">
+              {CHESS_DIFFICULTIES.map((cfg) => {
+                const active = difficulty === cfg.id;
+                const shortLabel =
+                  cfg.id === "beginner"
+                    ? "Easy"
+                    : cfg.id === "casual"
+                    ? "Med"
+                    : cfg.id === "hard"
+                    ? "Hard"
+                    : cfg.id === "master"
+                    ? "Pro"
+                    : "Max";
+                return (
+                  <button
+                    key={cfg.id}
+                    type="button"
+                    onClick={() => {
+                      setDifficulty(cfg.id);
+                      showToast(`Bot set to ${cfg.label} (${cfg.elo})`);
+                    }}
+                    className={`touch-manipulation cursor-pointer rounded-lg border py-1.5 text-[11px] font-extrabold transition active:scale-95 ${
+                      active
+                        ? cfg.id === "unbeatable"
+                          ? "border-rose-400 bg-rose-600/35 text-rose-100 shadow-[0_0_12px_rgba(244,63,94,0.35)]"
+                          : "border-amber-400 bg-amber-400/20 text-amber-200"
+                        : "border-slate-700/80 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                    }`}
+                  >
+                    {shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-1.5 text-[11px] text-slate-300">
+              <strong className={difficulty === "unbeatable" ? "text-rose-300" : "text-amber-300"}>
+                {difficultyConfig.label}:
+              </strong>{" "}
+              {difficultyConfig.description}
+            </p>
+          </div>
+
+          {/* Play As */}
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Play As
+            </span>
+            <div className="grid grid-cols-3 gap-1.5">
+              {([
+                { id: "w", label: "White" },
+                { id: "random", label: "Random" },
+                { id: "b", label: "Black" },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setColorChoice(opt.id);
+                    startNewGame(opt.id, "bot");
+                  }}
+                  className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-lg border py-1.5 text-xs font-bold transition ${
+                    colorChoice === opt.id
+                      ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                      : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  {opt.id === "random" && <Shuffle className="h-3 w-3" />}
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Persistent W/D/L Score Strip */}
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800/90 bg-slate-950/75 p-2 text-center">
+            <div>
+              <p className="font-mono text-sm font-black tabular-nums text-emerald-300">{record.wins}</p>
+              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Wins</p>
+            </div>
+            <div className="border-x border-slate-800">
+              <p className="font-mono text-sm font-black tabular-nums text-slate-200">{record.draws}</p>
+              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Draws</p>
+            </div>
+            <div>
+              <p className="font-mono text-sm font-black tabular-nums text-rose-300">{record.losses}</p>
+              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Losses</p>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Board Theme */}
+      <div className="space-y-1.5">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Board Theme
+        </span>
+        <div className="grid grid-cols-3 gap-1.5">
+          {(Object.keys(BOARD_THEMES) as BoardThemeId[]).map((id) => {
+            const t = BOARD_THEMES[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setThemeId(id)}
+                className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-1.5 text-[11px] font-bold transition ${
+                  themeId === id
+                    ? "border-emerald-400 bg-emerald-500/15 text-emerald-200"
+                    : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                <span className="flex overflow-hidden rounded-sm border border-white/25">
+                  <span className="h-3 w-1.5" style={{ backgroundColor: t.light }} />
+                  <span className="h-3 w-1.5" style={{ backgroundColor: t.dark }} />
+                </span>
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderMovesBody = () => (
+    <div className="max-h-56 overflow-y-auto pr-1 text-xs">
+      {movePairs.length === 0 ? (
+        <p className="py-6 text-center text-slate-500">
+          Tap any piece to make your first move!
+        </p>
+      ) : (
+        <div className="space-y-0.5">
+          {movePairs.map((pair, pIdx) => {
+            const isLastPair = pIdx === movePairs.length - 1;
+            return (
+              <div
+                key={pair.num}
+                className="grid grid-cols-[28px_1fr_1fr] items-center rounded-md px-1.5 py-1 odd:bg-slate-900/55"
+              >
+                <span className="font-mono text-[11px] tabular-nums text-slate-500">
+                  {pair.num}.
+                </span>
+                <span
+                  className={`rounded px-1.5 py-0.5 font-mono font-semibold ${
+                    isLastPair && !pair.black
+                      ? "bg-amber-400/20 text-amber-200"
+                      : "text-white"
+                  }`}
+                >
+                  {pair.white}
+                </span>
+                <span
+                  className={`rounded px-1.5 py-0.5 font-mono font-semibold ${
+                    isLastPair && pair.black
+                      ? "bg-amber-400/20 text-amber-200"
+                      : "text-emerald-200"
+                  }`}
+                >
+                  {pair.black ?? ""}
+                </span>
+              </div>
+            );
+          })}
+          <div ref={moveListEndRef} />
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <main
-      className={`mx-auto flex max-w-6xl flex-col gap-3 px-2.5 py-3 sm:px-4 sm:py-5 ${
+      className={`chess-land-shell mx-auto flex max-w-6xl flex-col gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:px-4 sm:py-5 ${
         fullscreen.isFullscreen
           ? "fixed inset-0 z-40 h-[100dvh] max-w-none overflow-y-auto bg-[radial-gradient(circle_at_top,#064e3b_0%,#022c22_40%,#090d16_100%)]"
           : ""
       }`}
     >
-      {/* Compact Header Bar */}
-      <div className="glass-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-800/60 px-3 py-2 sm:px-4">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow">
+      {/* Toast notification */}
+      {toast && (
+        <div className="fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-full border border-amber-400/70 bg-slate-950/95 px-3.5 py-1.5 text-xs font-bold text-amber-200 shadow-2xl">
+          {toast}
+        </div>
+      )}
+
+      {/* Compact Top Bar */}
+      <div className="glass-panel flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-emerald-800/60 px-3 py-1.5 sm:px-4 sm:py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow sm:h-8 sm:w-8 sm:rounded-xl">
             <Crown className="h-4 w-4 fill-current" />
           </span>
-          <div>
-            <h1 className="flex items-center gap-2 text-sm font-extrabold text-white sm:text-base">
-              Chess Arena
-              <span className="rounded-full border border-rose-500/50 bg-rose-950/70 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-rose-200">
+          <div className="min-w-0">
+            <h1 className="flex items-center gap-1.5 truncate text-sm font-extrabold text-white sm:text-base">
+              Chess
+              <span className="rounded-full border border-rose-500/55 bg-rose-950/75 px-1.5 py-[1px] text-[9px] font-black uppercase tracking-wider text-rose-200">
                 {engineName}
               </span>
             </h1>
-            <p className="text-[10px] text-slate-400 sm:text-xs">
+            <p className="hidden truncate text-[11px] text-slate-400 sm:block">
               {mode === "bot"
-                ? `Playing vs ${difficultyConfig.label} (${difficultyConfig.elo} Elo) — ${difficultyConfig.description}`
-                : "Pass & Play — 2 players on one device"}
+                ? `${difficultyConfig.label} (${difficultyConfig.elo} Elo) · ${difficultyConfig.description}`
+                : "Pass & Play · 2 players on one device"}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={() => setMuted((m) => !m)}
             title={muted ? "Unmute sound" : "Mute sound"}
-            className="touch-manipulation flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400"
+            className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400 sm:h-8 sm:w-8"
           >
-            {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
+            {muted ? <VolumeX className="h-3.5 w-3.5 text-rose-300" /> : <Volume2 className="h-3.5 w-3.5 text-emerald-300" />}
           </button>
           <button
             type="button"
             onClick={() => setFlipped((f) => !f)}
             title="Flip board"
-            className="touch-manipulation flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-sky-300 hover:border-sky-400"
+            className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-sky-300 hover:border-sky-400 sm:h-8 sm:w-8"
           >
-            <RefreshCw className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowMovesMobile((v) => !v)}
-            title="Move history"
-            className="touch-manipulation flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-amber-300 hover:border-amber-400 lg:hidden"
-          >
-            <ScrollText className="h-4 w-4" />
+            <RefreshCw className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={fullscreen.toggleFullscreen}
             title={fullscreen.isFullscreen ? "Exit Full Screen" : "Full Screen"}
-            className="touch-manipulation flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-emerald-500/50 bg-slate-900 text-emerald-300 hover:border-emerald-400"
+            className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-emerald-500/50 bg-slate-900 text-emerald-300 hover:border-emerald-400 sm:h-8 sm:w-8"
           >
-            {fullscreen.isFullscreen ? <Minimize2 className="h-4 w-4 text-amber-300" /> : <Maximize2 className="h-4 w-4" />}
+            {fullscreen.isFullscreen ? <Minimize2 className="h-3.5 w-3.5 text-amber-300" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
         </div>
       </div>
 
-      {/* Main Arena Grid: Board + Controls Sidebar */}
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5">
-        {/* Left: Player Strip + Eval Bar + Chess Board + Self Strip */}
-        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2">
+      {/* Main Arena Grid */}
+      <div className="chess-land-grid grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_328px] lg:gap-5">
+        {/* Left: Board Column */}
+        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-1.5 sm:gap-2">
           {renderPlayerStrip(topColor, topIsBot)}
 
-          {/* Check / Status Micro-Alert */}
-          {gameView.inCheck && !gameView.status.over && (
-            <div className="flex justify-center">
-              <span className="rounded-full border border-rose-500/80 bg-rose-950/90 px-3 py-0.5 text-[11px] font-black uppercase tracking-widest text-rose-200 animate-pulse">
-                Check!
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-stretch gap-1.5 sm:gap-2.5">
+          <div className="flex items-stretch gap-1.5 sm:gap-2">
             <div className="shrink-0">
               <ChessEvalBar
                 evalScore={evalScore}
                 flipped={flipped}
-                thinking={engineThinking}
+                thinking={engineThinking || hintLoading}
               />
             </div>
 
-            <div className="relative flex-1">
+            <div className="chess-land-board-box relative flex-1">
               <ChessBoard
                 cells={gameView.cells}
                 flipped={flipped}
@@ -620,6 +918,7 @@ export default function ChessPage() {
                 legalTargets={legalTargets}
                 captureTargets={captureTargets}
                 lastMove={lastMove}
+                hintMove={hintMove}
                 checkSquare={gameView.checkSquare}
                 themeId={themeId}
                 disabled={gameView.status.over || (mode === "bot" && gameView.turn !== playerColor)}
@@ -636,10 +935,10 @@ export default function ChessPage() {
                 }
               />
 
-              {/* Crisp Game Over Overlay */}
+              {/* Game Over Overlay */}
               {gameView.status.over && (
                 <div className="absolute inset-0 z-30 flex items-center justify-center rounded-xl bg-slate-950/75 p-4 backdrop-blur-[3px] sm:rounded-2xl">
-                  <div className="glass-panel w-full max-w-xs rounded-2xl border-2 border-amber-400/80 p-5 text-center shadow-2xl">
+                  <div className="glass-panel w-full max-w-xs rounded-2xl border-2 border-amber-400/85 p-5 text-center shadow-2xl">
                     <Crown className="mx-auto h-9 w-9 text-amber-400" />
                     <h2 className="mt-2 text-xl font-black text-white">
                       {gameView.status.title}
@@ -678,22 +977,56 @@ export default function ChessPage() {
 
           {renderPlayerStrip(bottomColor, bottomIsBot)}
 
-          {/* Quick Action Strip under board */}
-          <div className="grid grid-cols-3 gap-2">
+          {/* Single-Line Live Move Ticker (Chess.com mobile feel!) */}
+          {movePairs.length > 0 && (
+            <div className="hand-scroll flex items-center gap-2 overflow-x-auto rounded-lg border border-slate-800/80 bg-slate-950/70 px-2.5 py-1 text-[11px] lg:hidden">
+              {movePairs.map((pair, idx) => (
+                <span key={pair.num} className="inline-flex shrink-0 items-center gap-1 font-mono">
+                  <span className="text-slate-500">{pair.num}.</span>
+                  <span className={idx === movePairs.length - 1 && !pair.black ? "font-bold text-amber-300" : "text-white"}>
+                    {pair.white}
+                  </span>
+                  {pair.black && (
+                    <span className={idx === movePairs.length - 1 ? "font-bold text-emerald-300" : "text-slate-300"}>
+                      {pair.black}
+                    </span>
+                  )}
+                </span>
+              ))}
+              <span ref={tickerEndRef} />
+            </div>
+          )}
+
+          {/* Crisp 4-Button Action Dock */}
+          <div className="grid grid-cols-4 gap-1.5">
             <button
               type="button"
               disabled={moveHistorySan.length === 0}
               onClick={handleUndo}
-              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 py-2 text-xs font-bold text-slate-200 transition active:scale-95 hover:border-amber-400 disabled:opacity-40"
+              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-900/90 py-2 text-[11px] font-bold text-slate-200 transition active:scale-95 hover:border-amber-400 disabled:opacity-40 sm:text-xs"
             >
               <Undo2 className="h-3.5 w-3.5" />
               Undo
             </button>
             <button
               type="button"
+              disabled={
+                gameView.status.over ||
+                engineThinking ||
+                hintLoading ||
+                (mode === "bot" && gameView.turn !== playerColor)
+              }
+              onClick={handleHint}
+              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-sky-600/60 bg-sky-950/45 py-2 text-[11px] font-bold text-sky-200 transition active:scale-95 hover:border-sky-400 disabled:opacity-40 sm:text-xs"
+            >
+              <Lightbulb className="h-3.5 w-3.5" />
+              {hintLoading ? "…" : "Hint"}
+            </button>
+            <button
+              type="button"
               disabled={gameView.status.over || moveHistorySan.length === 0}
               onClick={() => setResignedBy(mode === "bot" ? playerColor : gameView.turn)}
-              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-700/60 bg-rose-950/50 py-2 text-xs font-bold text-rose-200 transition active:scale-95 hover:bg-rose-900/60 disabled:opacity-40"
+              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-rose-700/60 bg-rose-950/45 py-2 text-[11px] font-bold text-rose-200 transition active:scale-95 hover:bg-rose-900/60 disabled:opacity-40 sm:text-xs"
             >
               <Flag className="h-3.5 w-3.5" />
               Resign
@@ -701,204 +1034,57 @@ export default function ChessPage() {
             <button
               type="button"
               onClick={() => startNewGame()}
-              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-amber-400 py-2 text-xs font-black text-slate-950 transition active:scale-95 hover:bg-amber-300"
+              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-amber-400 py-2 text-[11px] font-black text-slate-950 transition active:scale-95 hover:bg-amber-300 sm:text-xs"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              New Game
+              New
             </button>
           </div>
         </div>
 
-        {/* Right: Difficulty, Mode, Theme & Move History Sidebar */}
-        <aside className="flex flex-col gap-3">
-          {/* Setup Card */}
-          <div className="glass-panel space-y-3 rounded-2xl border border-slate-800/90 border-t-2 border-t-amber-400/70 p-3.5 sm:p-4">
-            {/* Mode Switch */}
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/90 p-1">
+        {/* Right: Tabbed on Mobile/Landscape, Stacked on Desktop */}
+        <aside className="chess-land-sidebar flex flex-col gap-3">
+          {/* Mobile / Tablet / Landscape Tabbed Card */}
+          <div className="glass-panel rounded-2xl border border-slate-800/90 border-t-2 border-t-amber-400/70 p-3 lg:hidden">
+            <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-950/90 p-1">
               <button
                 type="button"
-                onClick={() => {
-                  setMode("bot");
-                  startNewGame(colorChoice, "bot");
-                }}
+                onClick={() => setMobileTab("settings")}
                 className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
-                  mode === "bot"
-                    ? "bg-amber-400 text-slate-950 shadow"
-                    : "text-slate-300 hover:text-white"
+                  mobileTab === "settings"
+                    ? "bg-emerald-700 text-white"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
-                <Bot className="h-3.5 w-3.5" />
-                vs Bot
+                <Settings2 className="h-3.5 w-3.5" />
+                Settings
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setMode("local");
-                  startNewGame("w", "local");
-                }}
+                onClick={() => setMobileTab("moves")}
                 className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
-                  mode === "local"
-                    ? "bg-emerald-500 text-slate-950 shadow"
-                    : "text-slate-300 hover:text-white"
+                  mobileTab === "moves"
+                    ? "bg-amber-400 text-slate-950"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
-                <Users className="h-3.5 w-3.5" />
-                2P Local
-              </button>
-            </div>
-
-            {mode === "bot" && (
-              <>
-                {/* Difficulty Picker */}
-                <div className="space-y-1.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Bot Strength
-                  </p>
-                  <div className="space-y-1.5">
-                    {CHESS_DIFFICULTIES.map((cfg) => {
-                      const active = difficulty === cfg.id;
-                      return (
-                        <button
-                          key={cfg.id}
-                          type="button"
-                          onClick={() => {
-                            setDifficulty(cfg.id);
-                          }}
-                          className={`touch-manipulation flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-left transition active:scale-[0.99] ${
-                            active
-                              ? cfg.id === "unbeatable"
-                                ? "border-rose-400 bg-rose-950/60 shadow-[0_0_16px_rgba(244,63,94,0.28)]"
-                                : "border-amber-400 bg-amber-400/15"
-                              : "border-slate-800 bg-slate-900/70 hover:border-slate-600"
-                          }`}
-                        >
-                          <div>
-                            <p className="text-xs font-extrabold text-white">
-                              {cfg.label}
-                            </p>
-                            <p className="text-[10px] text-slate-400">
-                              {cfg.description}
-                            </p>
-                          </div>
-                          <span className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-black ${cfg.badgeClass}`}>
-                            {cfg.elo}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Color Picker */}
-                <div className="space-y-1.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Play As
-                  </p>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {([
-                      { id: "w", label: "White" },
-                      { id: "random", label: "Random" },
-                      { id: "b", label: "Black" },
-                    ] as const).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setColorChoice(opt.id);
-                          startNewGame(opt.id, "bot");
-                        }}
-                        className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-lg border py-1.5 text-xs font-bold transition ${
-                          colorChoice === opt.id
-                            ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                            : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                        }`}
-                      >
-                        {opt.id === "random" && <Shuffle className="h-3 w-3" />}
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Board Theme */}
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Board Theme
-              </p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {(Object.keys(BOARD_THEMES) as BoardThemeId[]).map((id) => {
-                  const t = BOARD_THEMES[id];
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setThemeId(id)}
-                      className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-1.5 text-[11px] font-bold transition ${
-                        themeId === id
-                          ? "border-emerald-400 bg-emerald-500/15 text-emerald-200"
-                          : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                      }`}
-                    >
-                      <span
-                        className="h-3 w-3 rounded-sm border border-white/25"
-                        style={{ backgroundColor: t.dark }}
-                      />
-                      {t.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Move History (always visible on desktop, toggleable drawer on mobile) */}
-          <div
-            className={`glass-panel rounded-2xl border border-slate-800/90 border-t-2 border-t-emerald-400/70 p-3.5 ${
-              showMovesMobile ? "block" : "hidden lg:block"
-            }`}
-          >
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
                 <ScrollText className="h-3.5 w-3.5" />
                 Moves ({moveHistorySan.length})
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowMovesMobile(false)}
-                className="text-[10px] text-slate-400 hover:text-white lg:hidden"
-              >
-                Hide
               </button>
             </div>
-            <div className="max-h-52 overflow-y-auto pr-1 text-xs">
-              {movePairs.length === 0 ? (
-                <p className="py-4 text-center text-slate-500">
-                  Make your first move!
-                </p>
-              ) : (
-                <div className="space-y-1">
-                  {movePairs.map((pair) => (
-                    <div
-                      key={pair.num}
-                      className="grid grid-cols-[28px_1fr_1fr] items-center rounded-md px-1.5 py-0.5 odd:bg-slate-900/50"
-                    >
-                      <span className="font-mono text-[11px] text-slate-500">
-                        {pair.num}.
-                      </span>
-                      <span className="font-mono font-semibold text-white">
-                        {pair.white}
-                      </span>
-                      <span className="font-mono font-semibold text-amber-200">
-                        {pair.black ?? ""}
-                      </span>
-                    </div>
-                  ))}
-                  <div ref={moveListEndRef} />
-                </div>
-              )}
-            </div>
+            {mobileTab === "settings" ? renderSettingsBody() : renderMovesBody()}
+          </div>
+
+          {/* Desktop Stacked Cards */}
+          <div className="glass-panel hidden rounded-2xl border border-slate-800/90 border-t-2 border-t-amber-400/70 p-4 lg:block">
+            {renderSettingsBody()}
+          </div>
+          <div className="glass-panel hidden rounded-2xl border border-slate-800/90 border-t-2 border-t-emerald-400/70 p-4 lg:block">
+            <h2 className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+              <ScrollText className="h-3.5 w-3.5" />
+              Moves ({moveHistorySan.length})
+            </h2>
+            {renderMovesBody()}
           </div>
         </aside>
       </div>

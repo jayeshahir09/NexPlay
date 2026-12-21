@@ -207,8 +207,74 @@ html, body {
   .animate-turn-pulse,
   .animate-mindi-glow,
   .animate-deck-shuffle,
-  .animate-ping {
+  .animate-ping,
+  .animate-chess-pop,
+  .animate-thinking-shimmer {
     animation: none !important;
+  }
+}
+
+/* Chess tactile landing & engine thinking micro-interactions */
+@keyframes chessPop {
+  0% {
+    transform: scale(0.82) translateY(-6px);
+    opacity: 0.75;
+  }
+  65% {
+    transform: scale(1.06) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-chess-pop {
+  animation: chessPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes thinkingShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-thinking-shimmer {
+  animation: thinkingShimmer 1.3s ease-in-out infinite;
+}
+
+/* Chess Landscape Phone Mode: crisp board-left, compact controls-right, ZERO scroll */
+@media (orientation: landscape) and (max-height: 540px) {
+  .chess-land-shell {
+    height: 100dvh !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    padding: 4px max(10px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+    gap: 6px !important;
+  }
+
+  .chess-land-grid {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
+
+  .chess-land-board-box {
+    height: calc(100dvh - 118px) !important;
+    width: calc(100dvh - 118px) !important;
+    max-width: 100% !important;
+  }
+
+  .chess-land-sidebar {
+    max-height: calc(100dvh - 60px) !important;
+    overflow-y: auto !important;
   }
 }
 
