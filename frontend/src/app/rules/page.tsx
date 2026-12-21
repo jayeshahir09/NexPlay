@@ -74,8 +74,8 @@ export default function RulesPage() {
         </ul>
       </section>
 
-      {/* Kali Tiddi */}
-      <section className="glass-panel space-y-4 rounded-2xl border border-amber-700/55 border-t-2 border-t-amber-400 p-5 sm:p-6">
+      {/* Kali Tiddi — Royal Amber Palette */}
+      <section className="glass-panel space-y-4 rounded-2xl border border-amber-500/25 border-t-2 border-t-amber-400 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-2xl font-bold text-amber-300">
             2. Kali Tiddi

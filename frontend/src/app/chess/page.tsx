@@ -213,7 +213,7 @@ export default function ChessPage() {
   const [colorChoice, setColorChoice] = useState<ColorChoice>("w");
   const [playerColor, setPlayerColor] = useState<Color>("w");
   const [flipped, setFlipped] = useState(false);
-  const [themeId, setThemeId] = useState<BoardThemeId>("emerald");
+  const [themeId, setThemeId] = useState<BoardThemeId>("wood");
   const [muted, setMuted] = useState(false);
   const [mobileTab, setMobileTab] = useState<SideTab>("settings");
 
@@ -557,14 +557,14 @@ export default function ChessPage() {
       <div
         className={`relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border px-2.5 py-1.5 backdrop-blur transition ${
           isTurn
-            ? "border-amber-400/90 bg-amber-950/45 shadow-[0_0_16px_rgba(251,191,36,0.2)]"
-            : "border-emerald-800/60 bg-slate-950/85"
+            ? "border-[#d4a75a]/85 bg-[#2a2117]/75 shadow-[0_0_16px_rgba(212,167,90,0.18)]"
+            : "border-white/[0.08] bg-[#141210]/90"
         }`}
       >
         {/* Animated shimmer progress bar along top edge while Stockfish calculates */}
         {isThinkingHere && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-slate-900">
-            <div className="animate-thinking-shimmer h-full w-1/2 bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-stone-900">
+            <div className="animate-thinking-shimmer h-full w-1/2 bg-gradient-to-r from-transparent via-[#d4a75a] to-transparent" />
           </div>
         )}
 
@@ -572,25 +572,25 @@ export default function ChessPage() {
           <span
             className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-black shadow ${
               sideColor === "w"
-                ? "border-slate-300 bg-[#f6f3eb] text-slate-950"
-                : "border-slate-600 bg-slate-900 text-white"
+                ? "border-[#d9c7a7] bg-[#f0e6d2] text-[#1c1610]"
+                : "border-stone-700 bg-[#1e1a16] text-[#f0e6d2]"
             }`}
           >
             {isBot ? (
-              <Bot className={`h-4 w-4 ${difficulty === "unbeatable" ? "text-rose-500" : "text-amber-500"}`} />
+              <Bot className="h-4 w-4 text-[#d4a75a]" />
             ) : (
               displayName.charAt(0).toUpperCase()
             )}
             {isTurn && (
               <span
-                className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-slate-950 animate-pulse"
+                className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-[#d4a75a] ring-2 ring-[#141210] animate-pulse"
                 aria-hidden
               />
             )}
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="truncate text-xs font-bold text-white sm:text-sm">
+              <span className="truncate text-xs font-bold text-[#f3f1ea] sm:text-sm">
                 {displayName}
               </span>
               {isBot && (
@@ -599,7 +599,7 @@ export default function ChessPage() {
                 </span>
               )}
               {isThinkingHere && (
-                <span className="rounded bg-amber-400/20 px-1.5 py-[1px] text-[9px] font-bold text-amber-300">
+                <span className="rounded bg-[#d4a75a]/20 px-1.5 py-[1px] text-[9px] font-bold text-[#f0d9b5]">
                   Thinking…
                 </span>
               )}
@@ -608,7 +608,7 @@ export default function ChessPage() {
           </div>
         </div>
 
-        <span className="shrink-0 rounded-md border border-slate-800 bg-slate-900/90 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-slate-300">
+        <span className="shrink-0 rounded-md border border-white/[0.08] bg-stone-900/90 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-stone-300">
           {sideColor === "w" ? "WHITE" : "BLACK"}
         </span>
       </div>
@@ -617,8 +617,8 @@ export default function ChessPage() {
 
   const renderSettingsBody = () => (
     <div className="space-y-3">
-      {/* Mode Segmented Toggle */}
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-950/95 p-1">
+      {/* Mode Segmented Toggle — Walnut & Champagne ONLY */}
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0d0b09] p-1 ring-1 ring-white/[0.06]">
         <button
           type="button"
           onClick={() => {
@@ -627,8 +627,8 @@ export default function ChessPage() {
           }}
           className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
             mode === "bot"
-              ? "bg-amber-400 text-slate-950 shadow"
-              : "text-slate-300 hover:text-white"
+              ? "bg-[#d4a75a] text-[#14100b] shadow"
+              : "text-stone-400 hover:text-stone-100"
           }`}
         >
           <Bot className="h-3.5 w-3.5" />
@@ -642,8 +642,8 @@ export default function ChessPage() {
           }}
           className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
             mode === "local"
-              ? "bg-emerald-500 text-slate-950 shadow"
-              : "text-slate-300 hover:text-white"
+              ? "bg-[#d4a75a] text-[#14100b] shadow"
+              : "text-stone-400 hover:text-stone-100"
           }`}
         >
           <Users className="h-3.5 w-3.5" />
@@ -686,10 +686,8 @@ export default function ChessPage() {
                     }}
                     className={`touch-manipulation cursor-pointer rounded-lg border py-1.5 text-[11px] font-extrabold transition active:scale-95 ${
                       active
-                        ? cfg.id === "unbeatable"
-                          ? "border-rose-400 bg-rose-600/35 text-rose-100 shadow-[0_0_12px_rgba(244,63,94,0.35)]"
-                          : "border-amber-400 bg-amber-400/20 text-amber-200"
-                        : "border-slate-700/80 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                        ? "border-[#d4a75a] bg-[#d4a75a]/20 text-[#f3d48c] shadow-[0_0_12px_rgba(212,167,90,0.22)]"
+                        : "border-white/[0.08] bg-[#161310] text-stone-300 hover:border-[#b58863]/50"
                     }`}
                   >
                     {shortLabel}
@@ -697,8 +695,8 @@ export default function ChessPage() {
                 );
               })}
             </div>
-            <p className="rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-1.5 text-[11px] text-slate-300">
-              <strong className={difficulty === "unbeatable" ? "text-rose-300" : "text-amber-300"}>
+            <p className="rounded-lg border border-white/[0.07] bg-[#12100d] px-2.5 py-1.5 text-[11px] text-stone-300">
+              <strong className="text-[#f0d9b5]">
                 {difficultyConfig.label}:
               </strong>{" "}
               {difficultyConfig.description}
@@ -725,8 +723,8 @@ export default function ChessPage() {
                   }}
                   className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-lg border py-1.5 text-xs font-bold transition ${
                     colorChoice === opt.id
-                      ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                      : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                      ? "border-[#d4a75a] bg-[#d4a75a]/20 text-[#f3d48c]"
+                      : "border-white/[0.08] bg-[#161310] text-stone-300 hover:border-[#b58863]/50"
                   }`}
                 >
                   {opt.id === "random" && <Shuffle className="h-3 w-3" />}
@@ -736,19 +734,19 @@ export default function ChessPage() {
             </div>
           </div>
 
-          {/* Persistent W/D/L Score Strip */}
-          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800/90 bg-slate-950/75 p-2 text-center">
+          {/* Persistent W/D/L Score Strip — Walnut & Champagne */}
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/[0.08] bg-[#12100d] p-2 text-center">
             <div>
-              <p className="font-mono text-sm font-black tabular-nums text-emerald-300">{record.wins}</p>
-              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Wins</p>
+              <p className="font-mono text-sm font-black tabular-nums text-[#f0d9b5]">{record.wins}</p>
+              <p className="text-[9px] font-bold uppercase tracking-wider text-stone-400">Wins</p>
             </div>
-            <div className="border-x border-slate-800">
-              <p className="font-mono text-sm font-black tabular-nums text-slate-200">{record.draws}</p>
-              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Draws</p>
+            <div className="border-x border-white/[0.07]">
+              <p className="font-mono text-sm font-black tabular-nums text-stone-300">{record.draws}</p>
+              <p className="text-[9px] font-bold uppercase tracking-wider text-stone-400">Draws</p>
             </div>
             <div>
-              <p className="font-mono text-sm font-black tabular-nums text-rose-300">{record.losses}</p>
-              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Losses</p>
+              <p className="font-mono text-sm font-black tabular-nums text-stone-400">{record.losses}</p>
+              <p className="text-[9px] font-bold uppercase tracking-wider text-stone-500">Losses</p>
             </div>
           </div>
         </>
@@ -769,8 +767,8 @@ export default function ChessPage() {
                 onClick={() => setThemeId(id)}
                 className={`touch-manipulation flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-1.5 text-[11px] font-bold transition ${
                   themeId === id
-                    ? "border-emerald-400 bg-emerald-500/15 text-emerald-200"
-                    : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                    ? "border-[#d4a75a] bg-[#d4a75a]/20 text-[#f3d48c]"
+                    : "border-white/[0.08] bg-[#161310] text-stone-300 hover:border-[#b58863]/50"
                 }`}
               >
                 <span className="flex overflow-hidden rounded-sm border border-white/25">
@@ -816,8 +814,8 @@ export default function ChessPage() {
                 <span
                   className={`rounded px-1.5 py-0.5 font-mono font-semibold ${
                     isLastPair && pair.black
-                      ? "bg-amber-400/20 text-amber-200"
-                      : "text-emerald-200"
+                      ? "bg-[#d4a75a]/20 text-[#f3d48c]"
+                      : "text-stone-300"
                   }`}
                 >
                   {pair.black ?? ""}
@@ -841,25 +839,25 @@ export default function ChessPage() {
     >
       {/* Toast notification */}
       {toast && (
-        <div className="fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-full border border-amber-400/70 bg-slate-950/95 px-3.5 py-1.5 text-xs font-bold text-amber-200 shadow-2xl">
+        <div className="fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[#d4a75a]/60 bg-[#14100b]/95 px-3.5 py-1.5 text-xs font-bold text-[#f0d9b5] shadow-2xl">
           {toast}
         </div>
       )}
 
-      {/* Compact Top Bar */}
-      <div className="glass-panel flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-emerald-800/60 px-3 py-1.5 sm:px-4 sm:py-2">
+      {/* Compact Top Bar — Walnut & Champagne */}
+      <div className="glass-panel flex shrink-0 items-center justify-between gap-2 rounded-2xl border border-[#b58863]/30 px-3 py-1.5 sm:px-4 sm:py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow sm:h-8 sm:w-8 sm:rounded-xl">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#e5b85c] to-[#a97834] text-[#120e0a] shadow sm:h-8 sm:w-8 sm:rounded-xl">
             <Crown className="h-4 w-4 fill-current" />
           </span>
           <div className="min-w-0">
-            <h1 className="flex items-center gap-1.5 truncate text-sm font-extrabold text-white sm:text-base">
+            <h1 className="flex items-center gap-1.5 truncate text-sm font-extrabold text-[#f3f1ea] sm:text-base">
               Chess
-              <span className="rounded-full border border-rose-500/55 bg-rose-950/75 px-1.5 py-[1px] text-[9px] font-black uppercase tracking-wider text-rose-200">
+              <span className="rounded-full border border-[#d4a75a]/45 bg-[#d4a75a]/14 px-1.5 py-[1px] text-[9px] font-black uppercase tracking-wider text-[#f0d9b5]">
                 {engineName}
               </span>
             </h1>
-            <p className="hidden truncate text-[11px] text-slate-400 sm:block">
+            <p className="hidden truncate text-[11px] text-stone-400 sm:block">
               {mode === "bot"
                 ? `${difficultyConfig.label} (${difficultyConfig.elo} Elo) · ${difficultyConfig.description}`
                 : "Pass & Play · 2 players on one device"}
@@ -872,15 +870,15 @@ export default function ChessPage() {
             type="button"
             onClick={() => setMuted((m) => !m)}
             title={muted ? "Unmute sound" : "Mute sound"}
-            className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400 sm:h-8 sm:w-8"
+            className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-[#161310] text-stone-200 hover:border-[#d4a75a] sm:h-8 sm:w-8"
           >
-            {muted ? <VolumeX className="h-3.5 w-3.5 text-rose-300" /> : <Volume2 className="h-3.5 w-3.5 text-emerald-300" />}
+            {muted ? <VolumeX className="h-3.5 w-3.5 text-stone-500" /> : <Volume2 className="h-3.5 w-3.5 text-[#d4a75a]" />}
           </button>
           <button
             type="button"
             onClick={() => setFlipped((f) => !f)}
             title="Flip board"
-            className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-sky-300 hover:border-sky-400 sm:h-8 sm:w-8"
+            className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-[#161310] text-[#f0d9b5] hover:border-[#d4a75a] sm:h-8 sm:w-8"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -888,9 +886,9 @@ export default function ChessPage() {
             type="button"
             onClick={fullscreen.toggleFullscreen}
             title={fullscreen.isFullscreen ? "Exit Full Screen" : "Full Screen"}
-            className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-emerald-500/50 bg-slate-900 text-emerald-300 hover:border-emerald-400 sm:h-8 sm:w-8"
+            className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-[#d4a75a]/40 bg-[#161310] text-[#d4a75a] hover:border-[#d4a75a] sm:h-8 sm:w-8"
           >
-            {fullscreen.isFullscreen ? <Minimize2 className="h-3.5 w-3.5 text-amber-300" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            {fullscreen.isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
         </div>
       </div>
@@ -911,10 +909,10 @@ export default function ChessPage() {
             </div>
 
             <div className="chess-land-board-box relative flex-1">
-              {/* Subtle ambient emerald-gold glow behind the live board */}
+              {/* Subtle ambient warm walnut-champagne glow behind the live board */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute -inset-3 -z-10 hidden rounded-[2rem] bg-radial from-emerald-500/18 via-amber-400/6 to-transparent blur-2xl sm:block"
+                className="pointer-events-none absolute -inset-3 -z-10 hidden rounded-[2rem] bg-radial from-[#d4a75a]/14 via-transparent to-transparent blur-2xl sm:block"
               />
               <ChessBoard
                 cells={gameView.cells}
@@ -988,11 +986,11 @@ export default function ChessPage() {
               {movePairs.map((pair, idx) => (
                 <span key={pair.num} className="inline-flex shrink-0 items-center gap-1 font-mono">
                   <span className="text-slate-500">{pair.num}.</span>
-                  <span className={idx === movePairs.length - 1 && !pair.black ? "font-bold text-amber-300" : "text-white"}>
+                  <span className={idx === movePairs.length - 1 && !pair.black ? "font-bold text-[#f3d48c]" : "text-stone-100"}>
                     {pair.white}
                   </span>
                   {pair.black && (
-                    <span className={idx === movePairs.length - 1 ? "font-bold text-emerald-300" : "text-slate-300"}>
+                    <span className={idx === movePairs.length - 1 ? "font-bold text-[#f3d48c]" : "text-stone-300"}>
                       {pair.black}
                     </span>
                   )}
@@ -1002,13 +1000,13 @@ export default function ChessPage() {
             </div>
           )}
 
-          {/* Crisp 4-Button Action Dock */}
+          {/* Crisp 4-Button Action Dock — Restrained Walnut & Champagne */}
           <div className="grid grid-cols-4 gap-1.5">
             <button
               type="button"
               disabled={moveHistorySan.length === 0}
               onClick={handleUndo}
-              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-900/90 py-2 text-[11px] font-bold text-slate-200 transition active:scale-95 hover:border-amber-400 disabled:opacity-40 sm:text-xs"
+              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-white/[0.1] bg-[#161310] py-2 text-[11px] font-bold text-stone-200 transition active:scale-95 hover:border-[#d4a75a] disabled:opacity-40 sm:text-xs"
             >
               <Undo2 className="h-3.5 w-3.5" />
               Undo
@@ -1022,16 +1020,16 @@ export default function ChessPage() {
                 (mode === "bot" && gameView.turn !== playerColor)
               }
               onClick={handleHint}
-              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-sky-600/60 bg-sky-950/45 py-2 text-[11px] font-bold text-sky-200 transition active:scale-95 hover:border-sky-400 disabled:opacity-40 sm:text-xs"
+              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-[#d4a75a]/45 bg-[#261e14] py-2 text-[11px] font-bold text-[#f0d9b5] transition active:scale-95 hover:border-[#d4a75a] disabled:opacity-40 sm:text-xs"
             >
-              <Lightbulb className="h-3.5 w-3.5" />
+              <Lightbulb className="h-3.5 w-3.5 text-[#d4a75a]" />
               {hintLoading ? "…" : "Hint"}
             </button>
             <button
               type="button"
               disabled={gameView.status.over || moveHistorySan.length === 0}
               onClick={() => setResignedBy(mode === "bot" ? playerColor : gameView.turn)}
-              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-rose-700/60 bg-rose-950/45 py-2 text-[11px] font-bold text-rose-200 transition active:scale-95 hover:bg-rose-900/60 disabled:opacity-40 sm:text-xs"
+              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-white/[0.1] bg-[#161310] py-2 text-[11px] font-bold text-stone-300 transition active:scale-95 hover:border-stone-500 disabled:opacity-40 sm:text-xs"
             >
               <Flag className="h-3.5 w-3.5" />
               Resign
@@ -1049,16 +1047,16 @@ export default function ChessPage() {
 
         {/* Right: Tabbed on Mobile/Landscape, Stacked on Desktop */}
         <aside className="chess-land-sidebar flex flex-col gap-3">
-          {/* Mobile / Tablet / Landscape Tabbed Card */}
-          <div className="glass-panel rounded-2xl border border-slate-800/90 border-t-2 border-t-amber-400/70 p-3 lg:hidden">
-            <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-950/90 p-1">
+          {/* Mobile / Tablet / Landscape Tabbed Card — Walnut & Champagne */}
+          <div className="glass-panel rounded-2xl border border-[#b58863]/25 border-t-2 border-t-[#d4a75a] p-3 lg:hidden">
+            <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-[#0d0b09] p-1 ring-1 ring-white/[0.06]">
               <button
                 type="button"
                 onClick={() => setMobileTab("settings")}
                 className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
                   mobileTab === "settings"
-                    ? "bg-emerald-700 text-white"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-[#d4a75a] text-[#14100b]"
+                    : "text-stone-400 hover:text-stone-100"
                 }`}
               >
                 <Settings2 className="h-3.5 w-3.5" />
@@ -1069,8 +1067,8 @@ export default function ChessPage() {
                 onClick={() => setMobileTab("moves")}
                 className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
                   mobileTab === "moves"
-                    ? "bg-amber-400 text-slate-950"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-[#d4a75a] text-[#14100b]"
+                    : "text-stone-400 hover:text-stone-100"
                 }`}
               >
                 <ScrollText className="h-3.5 w-3.5" />
@@ -1081,11 +1079,11 @@ export default function ChessPage() {
           </div>
 
           {/* Desktop Stacked Cards */}
-          <div className="glass-panel hidden rounded-2xl border border-slate-800/90 border-t-2 border-t-amber-400/70 p-4 lg:block">
+          <div className="glass-panel hidden rounded-2xl border border-[#b58863]/25 border-t-2 border-t-[#d4a75a] p-4 lg:block">
             {renderSettingsBody()}
           </div>
-          <div className="glass-panel hidden rounded-2xl border border-slate-800/90 border-t-2 border-t-emerald-400/70 p-4 lg:block">
-            <h2 className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+          <div className="glass-panel hidden rounded-2xl border border-white/[0.08] border-t-2 border-t-[#b58863] p-4 lg:block">
+            <h2 className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#f0d9b5]">
               <ScrollText className="h-3.5 w-3.5" />
               Moves ({moveHistorySan.length})
             </h2>

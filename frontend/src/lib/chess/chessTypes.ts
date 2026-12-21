@@ -30,7 +30,7 @@ export const CHESS_DIFFICULTIES: DifficultyConfig[] = [
     skillLevel: 1,
     depth: 2,
     movetimeMs: 120,
-    badgeClass: "border-emerald-500/40 bg-emerald-950/60 text-emerald-300",
+    badgeClass: "border-stone-600/60 bg-stone-900/80 text-stone-300",
     fallbackDepth: 1,
   },
   {
@@ -41,7 +41,7 @@ export const CHESS_DIFFICULTIES: DifficultyConfig[] = [
     skillLevel: 6,
     depth: 6,
     movetimeMs: 260,
-    badgeClass: "border-sky-500/40 bg-sky-950/60 text-sky-300",
+    badgeClass: "border-[#b58863]/45 bg-[#2a1f16]/80 text-[#e8d5b7]",
     fallbackDepth: 2,
   },
   {
@@ -52,7 +52,7 @@ export const CHESS_DIFFICULTIES: DifficultyConfig[] = [
     skillLevel: 14,
     depth: 11,
     movetimeMs: 500,
-    badgeClass: "border-amber-500/40 bg-amber-950/60 text-amber-300",
+    badgeClass: "border-[#c99b52]/55 bg-[#2b2113]/85 text-[#f0d9b5]",
     fallbackDepth: 3,
   },
   {
@@ -63,7 +63,7 @@ export const CHESS_DIFFICULTIES: DifficultyConfig[] = [
     skillLevel: 18,
     depth: 15,
     movetimeMs: 950,
-    badgeClass: "border-orange-500/50 bg-orange-950/60 text-orange-300",
+    badgeClass: "border-[#d4a75a]/70 bg-[#322413]/90 text-[#f3d48c]",
     fallbackDepth: 3,
   },
   {
@@ -74,7 +74,7 @@ export const CHESS_DIFFICULTIES: DifficultyConfig[] = [
     skillLevel: 20,
     depth: 18,
     movetimeMs: 1800,
-    badgeClass: "border-rose-500/70 bg-rose-950/75 text-rose-200 ring-1 ring-rose-400/50",
+    badgeClass: "border-[#d4a75a] bg-[#d4a75a]/18 text-[#fae3a8] ring-1 ring-[#d4a75a]/40",
     fallbackDepth: 4,
   },
 ];

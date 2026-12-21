@@ -73,14 +73,14 @@ export default function HistoryPage() {
           </p>
         </div>
 
-        <div className="flex rounded-xl border border-slate-800 bg-slate-950/70 p-1">
+        <div className="flex rounded-xl border border-white/[0.08] bg-[#12181b] p-1">
           <button
             type="button"
             onClick={() => setTab("history")}
             className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               tab === "history"
-                ? "bg-emerald-700 text-white"
-                : "text-slate-400 hover:text-white"
+                ? "bg-[#d9a441] text-[#0b0f10]"
+                : "text-stone-400 hover:text-stone-100"
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -91,8 +91,8 @@ export default function HistoryPage() {
             onClick={() => setTab("leaderboard")}
             className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               tab === "leaderboard"
-                ? "bg-amber-500 text-slate-950"
-                : "text-slate-400 hover:text-white"
+                ? "bg-[#d9a441] text-[#0b0f10]"
+                : "text-stone-400 hover:text-stone-100"
             }`}
           >
             <Trophy className="h-3.5 w-3.5" />
@@ -160,10 +160,10 @@ export default function HistoryPage() {
                   key={f}
                   type="button"
                   onClick={() => setFilter(f)}
-                  className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition ${
+                  className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition ${
                     filter === f
-                      ? "bg-emerald-600 text-white"
-                      : "border border-slate-700 bg-slate-900/70 text-slate-300 hover:bg-slate-800"
+                      ? "bg-[#d9a441] text-[#0b0f10]"
+                      : "border border-white/[0.08] bg-[#12181b] text-stone-300 hover:border-[#d9a441]/50"
                   }`}
                 >
                   {f === "ALL" ? "All Games" : formatGameType(f)}

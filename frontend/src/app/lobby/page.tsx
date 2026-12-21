@@ -192,74 +192,74 @@ export default function LobbyPage() {
         </div>
       )}
 
-      {/* Quick Solo Bot Launch */}
+      {/* Quick Solo Bot Launch — Each Game Uses Its OWN Signature Palette */}
       <section className="grid gap-3 sm:grid-cols-3">
         <button
           type="button"
           disabled={busy}
           onClick={() => handleCreateRoom(true, "MINDI")}
-          className="touch-manipulation flex cursor-pointer items-center justify-between rounded-2xl border border-emerald-600/60 bg-gradient-to-r from-emerald-900/80 to-emerald-950/90 p-4 text-left transition active:scale-[0.99] hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-950/50 disabled:opacity-60 sm:p-5"
+          className="glass-panel touch-manipulation flex cursor-pointer items-center justify-between rounded-2xl border border-emerald-500/30 border-t-2 border-t-emerald-500 p-4 text-left transition active:scale-[0.99] hover:border-emerald-400/60 disabled:opacity-60 sm:p-5"
         >
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-300">
-              <Bot className="h-4 w-4" />
-              Instant Solo Match
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              <Bot className="h-3.5 w-3.5" />
+              Mindi vs Bots
             </p>
-            <p className="mt-1 text-lg font-bold text-white">
-              Play Mindi ({maxPlayers % 2 === 0 ? maxPlayers : 4}P) vs Bots
+            <p className="mt-1 text-lg font-extrabold text-stone-100">
+              Play Mindi ({maxPlayers % 2 === 0 ? maxPlayers : 4}P)
             </p>
-            <p className="text-xs text-emerald-200/70">
+            <p className="text-xs text-stone-400">
               {getDeckRuleSummary("MINDI", maxPlayers % 2 === 0 ? maxPlayers : 4).note}
             </p>
           </div>
-          <Sparkles className="h-6 w-6 text-amber-300" />
+          <Sparkles className="h-5 w-5 shrink-0 text-emerald-400" />
         </button>
 
         <button
           type="button"
           disabled={busy}
           onClick={() => handleCreateRoom(true, "BLACK_THREE")}
-          className="touch-manipulation flex cursor-pointer items-center justify-between rounded-2xl border border-amber-600/50 bg-gradient-to-r from-amber-950/70 to-slate-950/90 p-4 text-left transition active:scale-[0.99] hover:border-amber-400 hover:shadow-lg hover:shadow-amber-950/40 disabled:opacity-60 sm:p-5"
+          className="glass-panel touch-manipulation flex cursor-pointer items-center justify-between rounded-2xl border border-amber-500/30 border-t-2 border-t-amber-400 p-4 text-left transition active:scale-[0.99] hover:border-amber-400/60 disabled:opacity-60 sm:p-5"
         >
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-300">
-              <Bot className="h-4 w-4" />
-              Instant Solo Match
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <Bot className="h-3.5 w-3.5" />
+              Kali Tiddi vs Bots
             </p>
-            <p className="mt-1 text-lg font-bold text-white">
-              Play Kali Tiddi ({maxPlayers}P) vs Bots
+            <p className="mt-1 text-lg font-extrabold text-stone-100">
+              Play Kali Tiddi ({maxPlayers}P)
             </p>
-            <p className="text-xs text-amber-200/70">
+            <p className="text-xs text-stone-400">
               {getDeckRuleSummary("BLACK_THREE", maxPlayers).note}
             </p>
           </div>
-          <Sparkles className="h-6 w-6 text-emerald-300" />
+          <Sparkles className="h-5 w-5 shrink-0 text-amber-400" />
         </button>
 
         <Link
           href="/chess"
-          className="touch-manipulation flex items-center justify-between rounded-2xl border border-rose-500/50 bg-gradient-to-r from-rose-950/65 to-slate-950/90 p-4 text-left transition active:scale-[0.99] hover:border-rose-400 hover:shadow-lg hover:shadow-rose-950/40 sm:p-5"
+          className="glass-panel touch-manipulation flex items-center justify-between rounded-2xl border border-[#b58863]/35 border-t-2 border-t-[#d4a75a] p-4 text-left transition active:scale-[0.99] hover:border-[#d4a75a]/70 sm:p-5"
         >
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-rose-300">
-              <Crown className="h-4 w-4" />
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#f0d9b5]">
+              <Crown className="h-3.5 w-3.5 text-[#d4a75a]" />
               Stockfish 19 · AI
             </p>
-            <p className="mt-1 text-lg font-bold text-white">
+            <p className="mt-1 text-lg font-extrabold text-stone-100">
               Play Chess
             </p>
-            <p className="text-xs text-rose-200/75">
+            <p className="text-xs text-stone-400">
               Easy to Unbeatable (3300+) · 2P Local
             </p>
           </div>
-          <Bot className="h-6 w-6 shrink-0 text-amber-300" />
+          <Bot className="h-5 w-5 shrink-0 text-[#d4a75a]" />
         </Link>
       </section>
 
       {/* Main Grid: Create Room + Join + Open Rooms */}
       <section className="grid gap-6 lg:grid-cols-5">
         {/* Create Room */}
-        <div className="glass-panel space-y-4 rounded-2xl border border-slate-800/90 border-t-2 border-t-amber-400/70 p-5 lg:col-span-2">
+        <div className="glass-panel space-y-4 rounded-2xl border border-white/[0.08] border-t-2 border-t-[#d9a441] p-5 lg:col-span-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-white">
             <Plus className="h-5 w-5 text-amber-400" />
             Create Multiplayer Room
@@ -393,7 +393,7 @@ export default function LobbyPage() {
         </div>
 
         {/* Public Rooms List */}
-        <div className="glass-panel rounded-2xl border border-slate-800/90 border-t-2 border-t-emerald-400/70 p-5 lg:col-span-3">
+        <div className="glass-panel rounded-2xl border border-white/[0.08] border-t-2 border-t-stone-500 p-5 lg:col-span-3">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-bold text-white">
               <Users className="h-5 w-5 text-emerald-400" />
