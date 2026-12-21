@@ -36,9 +36,9 @@ const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RANKS = ["8", "7", "6", "5", "4", "3", "2", "1"];
 
 const LAST_MOVE_TINT: Record<BoardThemeId, { from: string; to: string }> = {
-  emerald: { from: "rgba(217, 164, 65, 0.24)", to: "rgba(217, 164, 65, 0.42)" },
-  wood: { from: "rgba(229, 184, 92, 0.28)", to: "rgba(229, 184, 92, 0.48)" },
-  slate: { from: "rgba(212, 167, 90, 0.22)", to: "rgba(212, 167, 90, 0.40)" },
+  wood: { from: "rgba(255, 206, 84, 0.34)", to: "rgba(255, 206, 84, 0.54)" },
+  emerald: { from: "rgba(255, 255, 102, 0.30)", to: "rgba(255, 255, 102, 0.48)" },
+  slate: { from: "rgba(255, 214, 102, 0.32)", to: "rgba(255, 214, 102, 0.50)" },
 };
 
 const CABINET_STYLE: Record<
@@ -46,22 +46,22 @@ const CABINET_STYLE: Record<
   { frameBg: string; skirtBg: string; labelColor: string; brass: string }
 > = {
   wood: {
-    frameBg: "linear-gradient(155deg, #52361e 0%, #2d1c0f 55%, #1c1008 100%)",
+    frameBg: "linear-gradient(155deg, #4f341d 0%, #2b1a0d 55%, #1c1008 100%)",
     skirtBg: "linear-gradient(180deg, #3a2413 0%, #1f130a 65%, #0f0904 100%)",
     labelColor: "rgba(240, 217, 181, 0.78)",
-    brass: "rgba(212, 167, 90, 0.45)",
+    brass: "rgba(212, 167, 90, 0.38)",
   },
   emerald: {
-    frameBg: "linear-gradient(155deg, #354a3f 0%, #17241e 55%, #0c1410 100%)",
-    skirtBg: "linear-gradient(180deg, #213029 0%, #111915 65%, #080c0a 100%)",
-    labelColor: "rgba(226, 232, 224, 0.72)",
-    brass: "rgba(217, 164, 65, 0.38)",
+    frameBg: "linear-gradient(155deg, #334227 0%, #1f2818 55%, #13190f 100%)",
+    skirtBg: "linear-gradient(180deg, #25301c 0%, #141a0f 65%, #0a0d08 100%)",
+    labelColor: "rgba(238, 238, 210, 0.74)",
+    brass: "rgba(217, 164, 65, 0.32)",
   },
   slate: {
-    frameBg: "linear-gradient(155deg, #36455a 0%, #1a2332 55%, #0e141d 100%)",
-    skirtBg: "linear-gradient(180deg, #243040 0%, #121822 65%, #070a0f 100%)",
-    labelColor: "rgba(220, 227, 235, 0.72)",
-    brass: "rgba(212, 167, 90, 0.34)",
+    frameBg: "linear-gradient(155deg, #384652 0%, #1e2730 55%, #12181f 100%)",
+    skirtBg: "linear-gradient(180deg, #28333d 0%, #161c23 65%, #0a0d11 100%)",
+    labelColor: "rgba(222, 227, 230, 0.74)",
+    brass: "rgba(212, 167, 90, 0.28)",
   },
 };
 
@@ -90,8 +90,8 @@ export function ChessBoard({
   hintMove = null,
   checkSquare,
   themeId,
-  view3d = true,
-  tiltDeg = 34,
+  view3d = false,
+  tiltDeg = 32,
   disabled = false,
   onSquareClick,
   onPieceDrop,
@@ -114,7 +114,6 @@ export function ChessBoard({
     hoverSq: Square | null;
   } | null>(null);
 
-  // Perspective-exact hit testing works seamlessly at ANY 3D tilt angle!
   const resolveSquareFromPoint = (clientX: number, clientY: number): Square | null => {
     if (typeof document === "undefined") return null;
     const els = document.elementsFromPoint(clientX, clientY);
@@ -176,98 +175,96 @@ export function ChessBoard({
     <div
       className="relative w-full select-none"
       style={{
-        perspective: "1100px",
+        perspective: view3d ? "1100px" : "none",
         perspectiveOrigin: "50% 42%",
         paddingTop: view3d ? "4px" : "0px",
         paddingBottom: view3d ? "20px" : "0px",
-        transition: "padding 450ms cubic-bezier(0.22, 1, 0.36, 1)",
+        transition: "padding 400ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
-      {/* Ground table ambient drop shadow beneath the 3D board slab */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-[4%] bottom-[6px] h-10 rounded-[50%] bg-black/75 blur-xl transition-opacity duration-500"
-        style={{ opacity: view3d ? 0.9 : 0 }}
-      />
+      {/* Table contact shadow (3D only) */}
+      {view3d && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-[4%] bottom-[6px] h-10 rounded-[50%] bg-black/75 blur-xl"
+        />
+      )}
 
-      {/* 3D Tilted Physical Wooden Board Slab */}
+      {/* Board Frame — Razor-sharp sleek bezel in 2D, solid walnut slab in 3D */}
       <div
-        className="relative aspect-square w-full rounded-2xl p-[14px] sm:rounded-[20px] sm:p-[22px]"
+        className={`relative aspect-square w-full ${
+          view3d
+            ? "rounded-2xl p-[14px] sm:rounded-[20px] sm:p-[22px]"
+            : "rounded-[10px] p-[5px] sm:rounded-xl sm:p-[7px]"
+        }`}
         style={{
           background: cabinet.frameBg,
           border: `1.5px solid ${cabinet.brass}`,
-          transformStyle: "preserve-3d",
-          transform: `rotateX(${activeTilt}deg) scale(${view3d ? 0.985 : 1})`,
+          transformStyle: view3d ? "preserve-3d" : "flat",
+          transform: view3d ? `rotateX(${activeTilt}deg) scale(0.985)` : "none",
           transformOrigin: "50% 52%",
-          transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: "transform 480ms cubic-bezier(0.22, 1, 0.36, 1)",
           boxShadow: view3d
             ? "0 30px 55px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.18)"
-            : "0 20px 50px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.14)",
+            : "0 16px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12)",
         }}
       >
-        {/* Physical 3D Front Walnut Pedestal Skirt (gives true solid slab thickness!) */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute right-[1px] left-[1px] top-full h-[20px] rounded-b-xl sm:h-[24px]"
-          style={{
-            background: cabinet.skirtBg,
-            borderBottom: `1.5px solid ${cabinet.brass}`,
-            borderLeft: `1px solid ${cabinet.brass}`,
-            borderRight: `1px solid ${cabinet.brass}`,
-            transformOrigin: "top center",
-            transform: "rotateX(-90deg)",
-            opacity: view3d ? 1 : 0,
-            transition: "opacity 350ms ease",
-            boxShadow: "inset 0 2px 0 rgba(212,167,90,0.32), 0 14px 24px rgba(0,0,0,0.6)",
-          }}
-        >
-          {/* Recessed brass inlay stripe across the front slab */}
-          <span className="absolute inset-x-4 top-1/2 h-[1px] -translate-y-1/2 bg-[#d4a75a]/35" />
-        </div>
-
-        {/* Corner brass pins */}
-        {[
-          "top-[5px] left-[5px]",
-          "top-[5px] right-[5px]",
-          "bottom-[5px] left-[5px]",
-          "bottom-[5px] right-[5px]",
-        ].map((pos) => (
-          <span
-            key={pos}
+        {/* Solid 3D front slab skirt (3D only) */}
+        {view3d && (
+          <div
             aria-hidden
-            className={`pointer-events-none absolute h-[3px] w-[3px] rounded-full bg-[#d4a75a]/60 sm:h-[4px] sm:w-[4px] ${pos}`}
-          />
-        ))}
+            className="pointer-events-none absolute right-[1px] left-[1px] top-full h-[20px] rounded-b-xl sm:h-[24px]"
+            style={{
+              background: cabinet.skirtBg,
+              borderBottom: `1.5px solid ${cabinet.brass}`,
+              borderLeft: `1px solid ${cabinet.brass}`,
+              borderRight: `1px solid ${cabinet.brass}`,
+              transformOrigin: "top center",
+              transform: "rotateX(-90deg)",
+              boxShadow: "inset 0 2px 0 rgba(212,167,90,0.32), 0 14px 24px rgba(0,0,0,0.6)",
+            }}
+          >
+            <span className="absolute inset-x-4 top-1/2 h-[1px] -translate-y-1/2 bg-[#d4a75a]/35" />
+          </div>
+        )}
 
-        {/* External Rank Gutter (Left Rail) */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-[14px] bottom-[14px] left-0 flex w-[14px] flex-col items-center justify-around font-mono text-[8px] font-bold sm:top-[22px] sm:bottom-[22px] sm:w-[22px] sm:text-[10px]"
-          style={{ color: cabinet.labelColor }}
-        >
-          {displayRanks.map((r) => (
-            <span key={r} className="leading-none">{r}</span>
-          ))}
-        </div>
+        {/* External coordinate rails (3D only — 2D uses ultra-clean inside corner coords so squares stay HUGE!) */}
+        {view3d && (
+          <>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute top-[14px] bottom-[14px] left-0 flex w-[14px] flex-col items-center justify-around font-mono text-[8px] font-bold sm:top-[22px] sm:bottom-[22px] sm:w-[22px] sm:text-[10px]"
+              style={{ color: cabinet.labelColor }}
+            >
+              {displayRanks.map((r) => (
+                <span key={r} className="leading-none">{r}</span>
+              ))}
+            </div>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute right-[14px] bottom-0 left-[14px] flex h-[14px] items-center justify-around font-mono text-[8px] font-bold uppercase sm:right-[22px] sm:left-[22px] sm:h-[22px] sm:text-[10px]"
+              style={{ color: cabinet.labelColor }}
+            >
+              {displayFiles.map((f) => (
+                <span key={f} className="leading-none">{f}</span>
+              ))}
+            </div>
+          </>
+        )}
 
-        {/* External File Gutter (Bottom Rail) */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute right-[14px] bottom-0 left-[14px] flex h-[14px] items-center justify-around font-mono text-[8px] font-bold uppercase sm:right-[22px] sm:left-[22px] sm:h-[22px] sm:text-[10px]"
-          style={{ color: cabinet.labelColor }}
-        >
-          {displayFiles.map((f) => (
-            <span key={f} className="leading-none">{f}</span>
-          ))}
-        </div>
-
-        {/* Recessed 64-Square Playing Surface */}
+        {/* 64-Square Crisp Playing Surface */}
         <div
           ref={gridRef}
-          className="relative grid h-full w-full grid-cols-8 grid-rows-8 rounded-[6px] shadow-[inset_0_0_0_1px_rgba(212,167,90,0.45),inset_0_4px_12px_rgba(0,0,0,0.4)]"
-          style={{ transformStyle: "preserve-3d" }}
+          className={`relative grid h-full w-full grid-cols-8 grid-rows-8 ${
+            view3d
+              ? "rounded-[6px] shadow-[inset_0_0_0_1px_rgba(212,167,90,0.45)]"
+              : "overflow-hidden rounded-[6px] ring-1 ring-black/45 sm:rounded-[8px]"
+          }`}
+          style={{ transformStyle: view3d ? "preserve-3d" : "flat" }}
         >
-          {displayCells.map((cell) => {
+          {displayCells.map((cell, idx) => {
+            const row = Math.floor(idx / 8);
+            const col = idx % 8;
             const fileIdx = FILES.indexOf(cell.square[0]);
             const rankIdx = RANKS.indexOf(cell.square[1]);
             const isLight = (fileIdx + rankIdx) % 2 === 0;
@@ -281,14 +278,14 @@ export function ChessBoard({
             const isDragHover = Boolean(
               dragging && dragging.hoverSq === cell.square && (isLegal || isCapture)
             );
+            const coordColor = isLight ? theme.lightLabel : theme.darkLabel;
 
-            // Counter-rotate pieces so they stand upright in 3D space!
             const pieceTransform = view3d
               ? isSelected
                 ? `rotateX(${-activeTilt}deg) translateY(-22%) scale(1.26)`
                 : `rotateX(${-activeTilt}deg) translateY(-10%) scale(1.14)`
               : isSelected
-              ? "translateY(-4%) scale(1.1)"
+              ? "translateY(-3%) scale(1.06)"
               : "none";
 
             return (
@@ -303,13 +300,10 @@ export function ChessBoard({
                 className="touch-manipulation relative flex h-full w-full items-center justify-center focus:outline-none"
                 style={{
                   backgroundColor: isLight ? theme.light : theme.dark,
-                  backgroundImage: isLight
-                    ? "linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(0,0,0,0.03) 100%)"
-                    : "linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(0,0,0,0.14) 100%)",
-                  transformStyle: "preserve-3d",
+                  transformStyle: view3d ? "preserve-3d" : "flat",
                 }}
               >
-                {/* Last Move Tint */}
+                {/* Crisp Last-Move Highlight */}
                 {(isLastFrom || isLastTo) && (
                   <span
                     aria-hidden
@@ -320,35 +314,55 @@ export function ChessBoard({
                   />
                 )}
 
-                {/* Selected Square Glow */}
+                {/* Crisp Selected Square Highlight */}
                 {isSelected && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-[#d4a75a]/45 ring-[2.5px] ring-inset ring-[#f3d48c]"
+                    className="pointer-events-none absolute inset-0 bg-[#f5c451]/55"
                   />
                 )}
 
-                {/* Drag Hover Target Halo */}
+                {/* Drag Hover Target */}
                 {isDragHover && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-[#f3d48c]/38 ring-[3px] ring-inset ring-[#f3d48c]"
+                    className="pointer-events-none absolute inset-0 bg-[#f5c451]/35 ring-[3px] ring-inset ring-white/85"
                   />
                 )}
 
-                {/* Check King Crimson Halo */}
+                {/* Check King Crimson Spotlight */}
                 {isCheck && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 animate-pulse"
+                    className="pointer-events-none absolute inset-0"
                     style={{
                       background:
-                        "radial-gradient(circle, rgba(220,38,38,0.95) 0%, rgba(153,27,27,0.58) 62%, rgba(153,27,27,0) 100%)",
+                        "radial-gradient(circle, rgba(235,59,59,0.95) 0%, rgba(185,28,28,0.6) 58%, rgba(185,28,28,0) 100%)",
                     }}
                   />
                 )}
 
-                {/* Realistic Flat Table Shadow cast beneath standing 3D piece */}
+                {/* Clean 2D Inside-Corner Coordinates (Chess.com / Lichess classic!) */}
+                {!view3d && col === 0 && (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute top-[2px] left-[3px] text-[9px] font-bold leading-none sm:top-[3px] sm:left-[4px] sm:text-[11px]"
+                    style={{ color: coordColor }}
+                  >
+                    {cell.square[1]}
+                  </span>
+                )}
+                {!view3d && row === 7 && (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute right-[3px] bottom-[2px] text-[9px] font-bold leading-none sm:right-[4px] sm:bottom-[3px] sm:text-[11px]"
+                    style={{ color: coordColor }}
+                  >
+                    {cell.square[0]}
+                  </span>
+                )}
+
+                {/* Standing 3D piece floor shadow (3D only) */}
                 {cell.piece && view3d && !isDragOrigin && (
                   <span
                     aria-hidden
@@ -362,53 +376,49 @@ export function ChessBoard({
                   />
                 )}
 
-                {/* Upright Counter-Rotated 3D Staunton Piece */}
+                {/* Crisp Staunton Piece SVG */}
                 {cell.piece && (
                   <span
-                    className={`pointer-events-none relative z-10 flex h-full w-full items-center justify-center transition-transform duration-300 ease-out ${
+                    className={`pointer-events-none relative z-10 flex h-full w-full items-center justify-center transition-transform duration-150 ease-out ${
                       isDragOrigin ? "opacity-25 scale-90" : isLastTo && !view3d ? "animate-chess-pop" : ""
                     }`}
                     style={{
-                      transformOrigin: "center bottom",
+                      transformOrigin: view3d ? "center bottom" : "center center",
                       transform: pieceTransform,
                     }}
                   >
                     <ChessPieceSvg
                       type={cell.piece.type}
                       color={cell.piece.color}
-                      className={`h-[90%] w-[90%] ${
-                        isSelected
-                          ? "drop-shadow-[0_10px_8px_rgba(0,0,0,0.55)]"
-                          : "drop-shadow-[0_4px_3px_rgba(0,0,0,0.45)]"
-                      }`}
+                      className={
+                        view3d
+                          ? "h-[90%] w-[90%] drop-shadow-[0_4px_3px_rgba(0,0,0,0.45)]"
+                          : "h-[88%] w-[88%] drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.28)]"
+                      }
                     />
                   </span>
                 )}
 
-                {/* Legal empty-square beveled dot */}
+                {/* Crisp 2D/3D Legal Move Dot */}
                 {isLegal && !isCapture && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute z-20 h-[28%] w-[28%] rounded-full shadow-inner"
-                    style={{
-                      background:
-                        "radial-gradient(circle at 35% 35%, rgba(255,255,255,0.28), rgba(16,12,8,0.45))",
-                    }}
+                    className="pointer-events-none absolute z-20 h-[28%] w-[28%] rounded-full bg-black/22"
                   />
                 )}
 
-                {/* Legal capture ring */}
+                {/* Crisp Legal Capture Ring */}
                 {isCapture && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-[5%] z-20 rounded-full border-[3.5px] border-[#14100b]/45 ring-1 ring-[#f3d48c]/75 sm:border-[4.5px]"
+                    className="pointer-events-none absolute inset-[4%] z-20 rounded-full border-[4px] border-black/22 sm:border-[6px]"
                   />
                 )}
               </button>
             );
           })}
 
-          {/* Sleek SVG Hint Arrow lying flush on the 3D surface */}
+          {/* Sleek SVG Hint Arrow */}
           {hintFrom && hintTo && (
             <svg
               viewBox="0 0 100 100"
@@ -424,7 +434,7 @@ export function ChessBoard({
                   refY="2.25"
                   orient="auto"
                 >
-                  <polygon points="0 0, 4.5 2.25, 0 4.5" fill="#e5b85c" opacity="0.94" />
+                  <polygon points="0 0, 4.5 2.25, 0 4.5" fill="#d9a441" opacity="0.95" />
                 </marker>
               </defs>
               <line
@@ -432,19 +442,19 @@ export function ChessBoard({
                 y1={hintFrom.y}
                 x2={hintTo.x}
                 y2={hintTo.y}
-                stroke="#e5b85c"
-                strokeWidth="2.5"
+                stroke="#d9a441"
+                strokeWidth="2.6"
                 strokeLinecap="round"
                 opacity="0.9"
                 markerEnd="url(#chess-hint-arrow)"
               />
-              <circle cx={hintFrom.x} cy={hintFrom.y} r="2.2" fill="#e5b85c" opacity="0.88" />
+              <circle cx={hintFrom.x} cy={hintFrom.y} r="2.2" fill="#d9a441" opacity="0.9" />
             </svg>
           )}
         </div>
       </div>
 
-      {/* Floating dragged piece following cursor/finger */}
+      {/* Floating dragged piece */}
       {dragging && (
         <div
           aria-hidden
@@ -454,12 +464,12 @@ export function ChessBoard({
           <ChessPieceSvg
             type={dragging.piece.type}
             color={dragging.piece.color}
-            className="h-full w-full drop-shadow-[0_14px_16px_rgba(0,0,0,0.68)]"
+            className="h-full w-full drop-shadow-[0_10px_14px_rgba(0,0,0,0.62)]"
           />
         </div>
       )}
 
-      {/* Pawn Promotion Picker Modal (flat, upright above 3D board!) */}
+      {/* Pawn Promotion Picker Modal */}
       {promotionPrompt && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0907]/75 p-4 backdrop-blur-[3px]"
@@ -495,7 +505,7 @@ export function ChessBoard({
 }
 
 /**
- * Refined walnut-framed evaluation bar matching the Chess Arena palette.
+ * Clean Chess.com/Lichess-style evaluation bar matching board height & radius.
  */
 export function ChessEvalBar({
   evalScore,
@@ -524,12 +534,12 @@ export function ChessEvalBar({
 
   return (
     <div
-      className="relative flex h-full w-5 shrink-0 flex-col overflow-hidden rounded-lg border border-[#b58863]/40 bg-[#14100d] shadow-inner sm:w-6"
+      className="relative flex h-full w-5 shrink-0 flex-col overflow-hidden rounded-[8px] border border-white/[0.12] bg-[#14100d] shadow-inner sm:w-6 sm:rounded-[10px]"
       title={`Engine evaluation: ${label}`}
     >
       <div
         className={`w-full transition-all duration-300 ${
-          whiteOnBottom ? "bg-[#1a1510]" : "bg-[#f3ecdb]"
+          whiteOnBottom ? "bg-[#26211d]" : "bg-[#f3ecdb]"
         }`}
         style={{
           height: `${whiteOnBottom ? 100 - whitePct : whitePct}%`,
@@ -537,7 +547,7 @@ export function ChessEvalBar({
       />
       <div
         className={`w-full transition-all duration-300 ${
-          whiteOnBottom ? "bg-[#f3ecdb]" : "bg-[#1a1510]"
+          whiteOnBottom ? "bg-[#f3ecdb]" : "bg-[#26211d]"
         }`}
         style={{
           height: `${whiteOnBottom ? whitePct : 100 - whitePct}%`,
@@ -545,7 +555,7 @@ export function ChessEvalBar({
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-0 right-0 h-[1px] -translate-y-1/2 bg-[#d4a75a]/65"
+        className="pointer-events-none absolute top-1/2 left-0 right-0 h-[1px] -translate-y-1/2 bg-[#d4a75a]/60"
       />
       {thinking && (
         <span

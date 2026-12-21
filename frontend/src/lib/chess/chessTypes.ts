@@ -83,29 +83,29 @@ export const BOARD_THEMES: Record<
   BoardThemeId,
   { label: string; light: string; dark: string; lightLabel: string; darkLabel: string; frame: string }
 > = {
-  emerald: {
-    label: "Arena",
-    light: "#eaf0e6",
-    dark: "#2d7057",
-    lightLabel: "#2d7057",
-    darkLabel: "#eaf0e6",
-    frame: "border-amber-700/80 shadow-[0_18px_50px_rgba(0,0,0,0.65),0_0_0_4px_rgba(24,18,10,0.95)]",
-  },
   wood: {
     label: "Walnut",
     light: "#f0d9b5",
     dark: "#b58863",
-    lightLabel: "#8b6240",
+    lightLabel: "#b58863",
     darkLabel: "#f0d9b5",
-    frame: "border-amber-800/90 shadow-[0_18px_50px_rgba(0,0,0,0.65),0_0_0_4px_rgba(32,20,10,0.95)]",
+    frame: "border-[#5a3d24] shadow-[0_18px_48px_rgba(0,0,0,0.62)]",
+  },
+  emerald: {
+    label: "Tournament",
+    light: "#eeeed2",
+    dark: "#769656",
+    lightLabel: "#769656",
+    darkLabel: "#eeeed2",
+    frame: "border-[#3c4d2d] shadow-[0_18px_48px_rgba(0,0,0,0.62)]",
   },
   slate: {
     label: "Slate",
-    light: "#dce3eb",
-    dark: "#4b647d",
-    lightLabel: "#4b647d",
-    darkLabel: "#dce3eb",
-    frame: "border-slate-600/90 shadow-[0_18px_50px_rgba(0,0,0,0.65),0_0_0_4px_rgba(12,18,28,0.95)]",
+    light: "#dee3e6",
+    dark: "#8ca2ad",
+    lightLabel: "#8ca2ad",
+    darkLabel: "#dee3e6",
+    frame: "border-[#3f4d57] shadow-[0_18px_48px_rgba(0,0,0,0.62)]",
   },
 };
 

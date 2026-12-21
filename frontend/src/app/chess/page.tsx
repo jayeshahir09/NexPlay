@@ -214,7 +214,7 @@ export default function ChessPage() {
   const [playerColor, setPlayerColor] = useState<Color>("w");
   const [flipped, setFlipped] = useState(false);
   const [themeId, setThemeId] = useState<BoardThemeId>("wood");
-  const [view3d, setView3d] = useState(true);
+  const [view3d, setView3d] = useState(false);
   const [tiltDeg, setTiltDeg] = useState(32);
   const [muted, setMuted] = useState(false);
   const [mobileTab, setMobileTab] = useState<SideTab>("settings");
@@ -961,10 +961,10 @@ export default function ChessPage() {
         </div>
       </div>
 
-      {/* Main Arena Grid */}
-      <div className="chess-land-grid grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_328px] lg:gap-5">
+      {/* Main Arena Grid — Crisp wide 2D board centered with sleek sidebar */}
+      <div className="chess-land-grid grid items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_328px] lg:gap-6">
         {/* Left: Board Column */}
-        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-1.5 sm:gap-2">
+        <div className="mx-auto flex w-full max-w-[610px] flex-col gap-1.5 sm:gap-2">
           {renderPlayerStrip(topColor, topIsBot)}
 
           <div className="flex items-stretch gap-1.5 sm:gap-2">
