@@ -214,6 +214,8 @@ export default function ChessPage() {
   const [playerColor, setPlayerColor] = useState<Color>("w");
   const [flipped, setFlipped] = useState(false);
   const [themeId, setThemeId] = useState<BoardThemeId>("wood");
+  const [view3d, setView3d] = useState(true);
+  const [tiltDeg, setTiltDeg] = useState(32);
   const [muted, setMuted] = useState(false);
   const [mobileTab, setMobileTab] = useState<SideTab>("settings");
 
@@ -773,6 +775,39 @@ export default function ChessPage() {
         </>
       )}
 
+      {/* Board Theme & 3D Camera Angle */}
+      <div className="space-y-1.5">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+          Camera View
+        </span>
+        <div className="grid grid-cols-3 gap-1.5">
+          {([
+            { label: "Top 2D", is3d: false, deg: 0 },
+            { label: "Classic 3D", is3d: true, deg: 32 },
+            { label: "Low 3D", is3d: true, deg: 44 },
+          ] as const).map((cam) => {
+            const active = view3d === cam.is3d && (!cam.is3d || tiltDeg === cam.deg);
+            return (
+              <button
+                key={cam.label}
+                type="button"
+                onClick={() => {
+                  setView3d(cam.is3d);
+                  if (cam.is3d) setTiltDeg(cam.deg);
+                }}
+                className={`touch-manipulation cursor-pointer rounded-lg border py-1.5 text-[11px] font-bold transition ${
+                  active
+                    ? "border-[#d4a75a] bg-[#d4a75a]/20 text-[#f3d48c]"
+                    : "border-white/[0.08] bg-[#161310] text-stone-300 hover:border-[#b58863]/50"
+                }`}
+              >
+                {cam.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Board Theme */}
       <div className="space-y-1.5">
         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -889,6 +924,18 @@ export default function ChessPage() {
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
+            onClick={() => setView3d((v) => !v)}
+            title={view3d ? "Switch to flat 2D view" : "Switch to 3D board view"}
+            className={`touch-manipulation flex h-7 cursor-pointer items-center justify-center rounded-lg border px-2 font-mono text-[10px] font-black transition sm:h-8 sm:px-2.5 ${
+              view3d
+                ? "border-[#d4a75a] bg-[#d4a75a]/20 text-[#f3d48c]"
+                : "border-white/[0.1] bg-[#161310] text-stone-300 hover:border-[#d4a75a]"
+            }`}
+          >
+            {view3d ? "3D" : "2D"}
+          </button>
+          <button
+            type="button"
             onClick={() => setMuted((m) => !m)}
             title={muted ? "Unmute sound" : "Mute sound"}
             className="touch-manipulation flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-[#161310] text-stone-200 hover:border-[#d4a75a] sm:h-8 sm:w-8"
@@ -945,6 +992,8 @@ export default function ChessPage() {
                 hintMove={hintMove}
                 checkSquare={gameView.checkSquare}
                 themeId={themeId}
+                view3d={view3d}
+                tiltDeg={tiltDeg}
                 disabled={gameView.status.over || (mode === "bot" && gameView.turn !== playerColor)}
                 onSquareClick={handleSquareClick}
                 onPieceDrop={handlePieceDrop}
