@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { ServerWakeLoader } from "@/components/ServerWakeLoader";
 import {
   BlackThreeScoreboard,
   DealingAnimationOverlay,
@@ -632,24 +633,11 @@ function RoomPageContent() {
   const viewerSeat = room && room.yourSeat >= 0 ? room.yourSeat : 0;
   const maxPlayers = room?.maxPlayers || room?.game?.playerCount || 4;
 
-  if (authLoading || loading) {
+  if (authLoading || !user || loading) {
     return (
-      <main className="mx-auto flex min-h-[70vh] max-w-4xl items-center justify-center px-4 text-sm text-emerald-200">
-        Connecting to table <span className="ml-1 font-mono font-bold">{roomCode}</span>...
-      </main>
-    );
-  }
-
-  if (!user) {
-    return (
-      <main className="mx-auto flex min-h-[70vh] max-w-md items-center px-4">
-        <div className="w-full rounded-2xl border border-emerald-800/70 bg-slate-950/80 p-8 text-center">
-          <h1 className="text-xl font-bold text-white">Connecting to #{roomCode}...</h1>
-          <p className="mt-2 text-xs text-slate-400">
-            Make sure the backend server is running on {publicEnv.apiUrl}.
-          </p>
-        </div>
-      </main>
+      <ServerWakeLoader
+        title={!user ? undefined : `Connecting to Table #${roomCode}…`}
+      />
     );
   }
 

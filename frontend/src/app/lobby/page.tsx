@@ -8,14 +8,13 @@ import {
   Crown,
   Plus,
   RefreshCw,
-  ShieldAlert,
   Sparkles,
   Users,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { ServerWakeLoader } from "@/components/ServerWakeLoader";
 import { apiFetch, ApiError } from "@/lib/api";
 import { formatGameType, formatVariant, getDeckRuleSummary } from "@/lib/cards";
-import { publicEnv } from "@/lib/env";
 import type {
   GameType,
   GameVariant,
@@ -131,59 +130,38 @@ export default function LobbyPage() {
     }
   }
 
-  if (authLoading) {
-    return (
-      <main className="mx-auto max-w-5xl px-4 py-16 text-center text-sm text-slate-300">
-        Loading Card Arena...
-      </main>
-    );
-  }
-
-  if (!user) {
-    return (
-      <main className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-lg items-center px-4 py-12">
-        <div className="w-full rounded-2xl border border-amber-700/60 bg-slate-950/80 p-8 text-center shadow-2xl">
-          <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" />
-          <h1 className="mt-3 text-xl font-bold text-white">
-            Backend Server Offline
-          </h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Unable to reach the game server at{" "}
-            <code className="font-mono text-emerald-300">{publicEnv.apiUrl}</code>.
-            Please try again in a moment.
-          </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="mt-5 cursor-pointer rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-300"
-          >
-            Retry Connection
-          </button>
-        </div>
-      </main>
-    );
+  if (authLoading || !user) {
+    return <ServerWakeLoader />;
   }
 
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-4 sm:py-8">
       {/* Header + Stats Strip */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-800/60 bg-slate-950/75 p-4 backdrop-blur sm:gap-4 sm:p-5">
-        <div>
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-white sm:text-2xl">
-            <span>
-              Welcome, <span className="text-amber-300">{user.displayName}</span>
-            </span>
-            <button
-              type="button"
-              onClick={openNameModal}
-              className="cursor-pointer rounded-full border border-emerald-600/60 bg-emerald-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200 hover:border-amber-400"
-            >
-              Change Name
-            </button>
-          </h1>
-          <p className="text-xs text-slate-400 sm:text-sm">
-            Mindi: 4, 6, or 8 players (teams) · Kali Tiddi: 4–8 players.
-          </p>
+      <section className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-700/55 p-4 sm:gap-4 sm:p-5">
+        <div className="flex items-center gap-3">
+          <span
+            className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-lg font-black text-slate-950 shadow-lg ring-2 ring-amber-300/60 sm:flex"
+            style={{ backgroundColor: user.avatarColor || "#10b981" }}
+          >
+            {user.displayName.charAt(0).toUpperCase()}
+          </span>
+          <div>
+            <h1 className="flex flex-wrap items-center gap-2 text-xl font-extrabold text-white sm:text-2xl">
+              <span>
+                Welcome, <span className="text-gold-gradient">{user.displayName}</span>
+              </span>
+              <button
+                type="button"
+                onClick={openNameModal}
+                className="touch-manipulation cursor-pointer rounded-full border border-emerald-600/60 bg-emerald-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200 transition hover:border-amber-400"
+              >
+                Change Name
+              </button>
+            </h1>
+            <p className="text-xs text-slate-400 sm:text-sm">
+              Mindi: 4, 6, or 8 players (teams) · Kali Tiddi: 4–8 players.
+            </p>
+          </div>
         </div>
 
         {stats && (
@@ -383,7 +361,7 @@ export default function LobbyPage() {
             type="button"
             disabled={busy}
             onClick={() => handleCreateRoom(false)}
-            className="w-full cursor-pointer rounded-xl bg-amber-400 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-60"
+            className="btn-gold w-full cursor-pointer rounded-xl py-2.5 text-sm font-extrabold disabled:opacity-60"
           >
             {busy ? "Creating..." : `Create ${maxPlayers}-Player Room`}
           </button>

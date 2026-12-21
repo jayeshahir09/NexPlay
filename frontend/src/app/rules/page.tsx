@@ -75,7 +75,7 @@ export default function RulesPage() {
       </section>
 
       {/* Kali Tiddi */}
-      <section className="space-y-4 rounded-2xl border border-amber-800/60 bg-slate-950/70 p-6">
+      <section className="glass-panel space-y-4 rounded-2xl border border-amber-700/55 border-t-2 border-t-amber-400 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-2xl font-bold text-amber-300">
             2. Kali Tiddi
@@ -130,7 +130,7 @@ export default function RulesPage() {
       <div className="flex justify-center">
         <Link
           href="/lobby"
-          className="rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+          className="btn-gold rounded-xl px-6 py-2.5 text-sm font-extrabold"
         >
           Go to Lobby &amp; Play
         </Link>

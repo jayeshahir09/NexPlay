@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
+import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 
 const geistSans = Geist({
@@ -16,9 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Card Arena — Mindi & Kali Tiddi Multiplayer",
+  title: "Card Arena — Mindi, Kali Tiddi & Chess AI",
   description:
-    "Play 4-to-8 player real-time online Mindi (Dehla Pakad) and Kali Tiddi with friends or smart bots.",
+    "Play 4-to-8 player real-time online Mindi (Dehla Pakad), Kali Tiddi, and unbeatable Stockfish 19 Chess with friends or smart bots — zero login required.",
 };
 
 export const viewport: Viewport = {
@@ -26,7 +27,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#022c22",
+  themeColor: "#02241c",
 };
 
 export default function RootLayout({
@@ -41,10 +42,13 @@ export default function RootLayout({
     >
       <body className="flex min-h-full flex-col overflow-x-hidden">
         <AuthProvider>
-          <Suspense fallback={<header className="h-14 border-b border-emerald-800/50 bg-slate-950/75" />}>
+          <Suspense fallback={<header className="h-14 border-b border-amber-200/10 bg-slate-950/80" />}>
             <Navbar />
           </Suspense>
           <div className="flex-1">{children}</div>
+          <Suspense fallback={null}>
+            <Footer />
+          </Suspense>
         </AuthProvider>
       </body>
     </html>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Award, Flame, History, Trophy } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { ServerWakeLoader } from "@/components/ServerWakeLoader";
 import { apiFetch } from "@/lib/api";
 import { formatGameType, formatVariant } from "@/lib/cards";
 import type {
@@ -150,11 +151,7 @@ export default function HistoryPage() {
 
       {tab === "history" ? (
         !user ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-10 text-center">
-            <p className="text-sm text-slate-400">
-              Unable to reach the game server. Please retry in a moment.
-            </p>
-          </div>
+          <ServerWakeLoader compact />
         ) : (
           <section className="space-y-4">
             <div className="flex gap-2">
@@ -244,7 +241,51 @@ export default function HistoryPage() {
           </section>
         )
       ) : (
-        <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/75">
+        <section className="space-y-4">
+          {/* Top 3 Leaderboard Podium */}
+          {leaderboard.length >= 3 && (
+            <div className="grid grid-cols-3 items-end gap-2 sm:gap-4">
+              {[leaderboard[1], leaderboard[0], leaderboard[2]].map((row) => {
+                const isFirst = row.rank === 1;
+                const isSecond = row.rank === 2;
+                const medal = isFirst ? "🥇" : isSecond ? "🥈" : "🥉";
+                return (
+                  <div
+                    key={`pod-${row.username}`}
+                    className={`glass-panel flex flex-col items-center rounded-2xl border p-3 text-center transition hover:-translate-y-0.5 sm:p-4 ${
+                      isFirst
+                        ? "border-amber-400/75 bg-gradient-to-b from-amber-950/55 to-slate-950/90 shadow-[0_0_28px_rgba(251,191,36,0.18)] sm:py-6"
+                        : isSecond
+                        ? "border-slate-400/45"
+                        : "border-amber-700/45"
+                    }`}
+                  >
+                    <span className={isFirst ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl"}>
+                      {medal}
+                    </span>
+                    <span
+                      className={`mt-2 flex items-center justify-center rounded-full font-black text-slate-950 shadow-lg ${
+                        isFirst
+                          ? "h-12 w-12 text-lg ring-2 ring-amber-300"
+                          : "h-10 w-10 text-sm ring-2 ring-white/20"
+                      }`}
+                      style={{ backgroundColor: row.avatarColor }}
+                    >
+                      {row.displayName.charAt(0).toUpperCase()}
+                    </span>
+                    <p className="mt-2 max-w-full truncate text-xs font-extrabold text-white sm:text-sm">
+                      {row.displayName}
+                    </p>
+                    <p className="font-mono text-[11px] font-bold text-emerald-300 sm:text-xs">
+                      {row.gamesWon}W · {row.totalPoints}p
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="glass-panel overflow-hidden rounded-2xl border border-slate-800/90">
           {leaderboard.length === 0 ? (
             <p className="p-10 text-center text-sm text-slate-400">
               No ranked players yet — play a match to claim #1!
@@ -321,6 +362,7 @@ export default function HistoryPage() {
               </table>
             </div>
           )}
+          </div>
         </section>
       )}
     </main>

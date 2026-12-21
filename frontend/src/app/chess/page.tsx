@@ -911,6 +911,11 @@ export default function ChessPage() {
             </div>
 
             <div className="chess-land-board-box relative flex-1">
+              {/* Subtle ambient emerald-gold glow behind the live board */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -inset-3 -z-10 hidden rounded-[2rem] bg-radial from-emerald-500/18 via-amber-400/6 to-transparent blur-2xl sm:block"
+              />
               <ChessBoard
                 cells={gameView.cells}
                 flipped={flipped}
@@ -1034,7 +1039,7 @@ export default function ChessPage() {
             <button
               type="button"
               onClick={() => startNewGame()}
-              className="touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-amber-400 py-2 text-[11px] font-black text-slate-950 transition active:scale-95 hover:bg-amber-300 sm:text-xs"
+              className="btn-gold touch-manipulation flex cursor-pointer items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-black sm:text-xs"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               New
